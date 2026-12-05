@@ -1,6 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable no-unused-vars */
-import { DownloaderStoreConfig, Result } from '@gopeed/types';
+import type { DownloaderStoreConfig, Result } from '@gopeed/types';
 import { Body, Controller, Get, Put, Route, Security, SuccessResponse, Tags } from 'tsoa';
 
 @Route('/api/v1/config')

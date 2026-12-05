@@ -7,18 +7,23 @@
     "url": "https://github.com/GopeedLab/gopeed-js",
     "directory": "packages/gopeed-types"
   },
-  "main": "dist/index.js",
+  "main": "./dist/index.cjs",
   "exports": {
     ".": {
-      "require": "./dist/index.cjs",
-      "default": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "type": "module",
-  "types": "dist/index.d.ts",
+  "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc src/index.ts"
+    "build": "rslib build"
   },
   "publishConfig": {
     "access": "public"
@@ -27,5 +32,9 @@
     "gopeed"
   ],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "module": "./dist/index.js",
+  "files": [
+    "dist"
+  ]
 }

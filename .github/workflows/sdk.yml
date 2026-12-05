@@ -1,0 +1,36 @@
+name: SDK
+on: [pull_request, push]
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/checkout@v4
+        with:
+          repository: GopeedLab/gopeed
+          ref: df5f02e262a1879a51c419c987bc2e46d2ae6179
+          path: .host
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .host/go.mod
+          cache-dependency-path: .host/go.sum
+      - run: go build -tags nosqlite -o "$RUNNER_TEMP/gopeed" ./cmd/gopeed
+        working-directory: .host
+      - name: Build isolated MCP test server
+        working-directory: .host
+        run: |
+          git fetch --depth=1 origin 218b83e3c63b41daefe13b63d329054001eb6ec7
+          git checkout --detach FETCH_HEAD
+          go build -tags nosqlite -o "$RUNNER_TEMP/mcp-fixture" "$GITHUB_WORKSPACE/tests/fixtures/mcp-host.go"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && git diff --exit-code -- packages/gopeed-openapi/swagger.json
+      - run: pnpm check && pnpm test:types && pnpm test && pnpm run docs
+      - run: node scripts/pack.mjs "$RUNNER_TEMP/packages"
+      - run: node scripts/test-packages.mjs --packages "$RUNNER_TEMP/packages" --binary "$RUNNER_TEMP/gopeed" --mcpBinary "$RUNNER_TEMP/mcp-fixture"

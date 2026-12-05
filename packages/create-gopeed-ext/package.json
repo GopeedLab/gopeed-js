@@ -8,31 +8,26 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/GopeedLab/gopeed-js",
-    "directory": "packages/create-gopeed-app"
+    "directory": "packages/create-gopeed-ext"
   },
   "license": "MIT",
   "engines": {
-    "node": ">=14"
+    "node": ">=22"
   },
   "bugs": {
     "url": "https://github.com/GopeedLab/gopeed-js/issues"
   },
   "files": [
     "index.js",
-    "createGopeedExt.js",
     "templates"
   ],
   "bin": {
     "create-gopeed-ext": "./index.js"
   },
   "type": "module",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "scripts": {},
   "dependencies": {
-    "chalk": "^4.1.2",
-    "commander": "^4.1.1",
     "prompts": "^2.4.2",
-    "validate-npm-package-name": "^5.0.0"
+    "validate-npm-package-name": "^6.0.2"
   }
 }

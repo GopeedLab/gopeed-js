@@ -1,6 +1,14 @@
 import '../index';
-import type { ExtensionRequest, ExtensionTask, MutateOnErrorTask, MutateTask, OnErrorExtensionTask, OnResovleContext, OnResolveContext } from '../types/events';
 import type { Request } from '@gopeed/types';
+import type {
+  ExtensionRequest,
+  ExtensionTask,
+  MutateOnErrorTask,
+  MutateTask,
+  OnErrorExtensionTask,
+  OnResolveContext,
+  OnResovleContext,
+} from '../types/events';
 
 // Shared REST/resource request data must still accept plain object literals.
 const request: Request = { url: 'https://example.com/file', labels: { source: 'test' } };

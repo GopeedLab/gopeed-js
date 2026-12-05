@@ -1,5 +1,4 @@
-/* eslint-disable no-unused-vars */
-import { Events } from './types/events';
+import { Events } from './types/events.js';
 
 export interface Info {
   identity: string;
@@ -25,26 +24,26 @@ export interface Storage {
    * Returns the current value associated with the given key, or null if the given key does not exist.
    * @param key
    */
-  get(key: string): Promise<string | null>;
+  get(key: string): string | null;
   /**
    * Sets the value of the pair identified by key to value, creating a new key/value pair if none existed for key previously.
    * @param key
    * @param value
    */
-  set(key: string, value: string): Promise<void>;
+  set(key: string, value: string): void;
   /**
    * Removes the key/value pair with the given key, if a key/value pair with the given key exists.
    * @param key
    */
-  remove(key: string): Promise<void>;
+  remove(key: string): void;
   /**
    * Removes all key/value pairs, if any, that match the given key.
    */
-  clear(): Promise<void>;
+  clear(): void;
   /**
    * Returns all keys currently stored in the storage.
    */
-  keys(): Promise<string[]>;
+  keys(): string[];
 }
 
 export interface BlobOpenRequest {
@@ -54,7 +53,9 @@ export interface BlobOpenRequest {
   end: number;
 }
 
-export type BlobOpener = (request: BlobOpenRequest) => ReadableStream<Uint8Array> | Promise<ReadableStream<Uint8Array>>;
+export type BlobOpener = (
+  request: BlobOpenRequest,
+) => ReadableStream<Uint8Array> | Promise<ReadableStream<Uint8Array>>;
 
 export interface BlobObjectURLOptions {
   /** MIME type exposed by the blob transport. */
@@ -92,9 +93,9 @@ export interface RuntimeBlob {
    * );
    * ```
    */
-  createObjectURL(source: Blob | BlobOpener, options?: BlobObjectURLOptions): Promise<string>;
+  createObjectURL(source: Blob | BlobOpener, options?: BlobObjectURLOptions): string;
   /** Revokes a URL previously returned by createObjectURL. */
-  revokeObjectURL(url: string): Promise<void>;
+  revokeObjectURL(url: string): void;
 }
 
 /** Options used when opening a WebView page. */
@@ -171,7 +172,18 @@ export interface WebviewCookie {
 export type WebviewExecutable<T = unknown> = string | ((...args: unknown[]) => T | Promise<T>);
 
 /** A page opened through the extension WebView runtime. */
+export interface WebviewEvents {
+  'url-changed': { url: string; sameDocument: boolean };
+  load: { url: string };
+  'load-error': { url: string; message: string };
+  closed: { reason: string };
+}
+
 export interface WebviewPage {
+  on<K extends keyof WebviewEvents>(
+    event: K,
+    listener: (data: WebviewEvents[K]) => void,
+  ): Promise<() => void>;
   /**
    * Registers JavaScript to run before page scripts on subsequent navigations.
    * @param script JavaScript source to inject.
@@ -196,13 +208,13 @@ export interface WebviewPage {
    * }));
    * ```
    */
-  execute<T = unknown>(scriptOrFn: WebviewExecutable<T>, ...args: unknown[]): Promise<T>;
+  execute<T = unknown>(scriptOrFn: WebviewExecutable<T>, ...args: unknown[]): T;
   /** Focuses the element matching the selector. */
-  focus(selector: string): Promise<void>;
+  focus(selector: string): void;
   /** Clicks the element matching the selector. */
-  click(selector: string, options?: WebviewClickOptions): Promise<void>;
+  click(selector: string, options?: WebviewClickOptions): void;
   /** Appends text to an input, textarea, or content-editable element. */
-  type(selector: string, text: string, options?: WebviewTypeOptions): Promise<void>;
+  type(selector: string, text: string, options?: WebviewTypeOptions): void;
   /**
    * Waits for a selector to satisfy the requested state.
    * @returns true when matched, or false when the timeout expires.
@@ -218,7 +230,7 @@ export interface WebviewPage {
    * }
    * ```
    */
-  waitForSelector(selector: string, options?: WebviewWaitForSelectorOptions): Promise<boolean>;
+  waitForSelector(selector: string, options?: WebviewWaitForSelectorOptions): boolean;
   /**
    * Polls an expression or function until it returns a truthy value.
    * A WebviewWaitOptions object may be supplied as the first argument.
@@ -232,9 +244,9 @@ export interface WebviewPage {
    * );
    * ```
    */
-  waitForFunction<T = unknown>(scriptOrFn: WebviewExecutable<T>, ...args: unknown[]): Promise<T | null>;
+  waitForFunction<T = unknown>(scriptOrFn: WebviewExecutable<T>, ...args: unknown[]): T | null;
   /** Returns all cookies visible to the page. */
-  getCookies(): Promise<WebviewCookie[]>;
+  getCookies(): WebviewCookie[];
   /**
    * Creates or updates a page cookie.
    *
@@ -250,15 +262,15 @@ export interface WebviewPage {
    * });
    * ```
    */
-  setCookie(cookie: WebviewCookie): Promise<void>;
+  setCookie(cookie: WebviewCookie): void;
   /** Deletes the matching page cookie. */
-  deleteCookie(cookie: WebviewCookie): Promise<void>;
+  deleteCookie(cookie: WebviewCookie): void;
   /** Deletes all page cookies. */
-  clearCookies(): Promise<void>;
+  clearCookies(): void;
   /** Returns the current page URL. */
-  url(): Promise<string>;
+  url(): string;
   /** Returns the serialized outer HTML of the current document. */
-  content(): Promise<string>;
+  content(): string;
   /** Closes the page and releases its host resources. */
   close(): Promise<void>;
 }
@@ -266,7 +278,7 @@ export interface WebviewPage {
 /** Extension WebView runtime capabilities. */
 export interface RuntimeWebview {
   /** Returns whether the current host can open WebView pages. */
-  isAvailable(): Promise<boolean>;
+  isAvailable(): boolean;
   /**
    * Opens a WebView page.
    *
@@ -287,10 +299,35 @@ export interface RuntimeWebview {
    * }
    * ```
    */
-  open(options?: WebviewOpenOptions): Promise<WebviewPage>;
+  open(options?: WebviewOpenOptions): WebviewPage;
 }
 
+export interface MediaSource {
+  url: string;
+  headers?: HeadersInit;
+}
+export interface MediaInputs<T> {
+  video: T;
+  audio: T;
+}
+export type MergeSource = MediaSource | ReadableStream<Uint8Array>;
+export type MergeOptions = (
+  | (MediaInputs<MediaSource> & { inputs?: never })
+  | {
+      inputs: (context: {
+        signal: AbortSignal;
+      }) => MediaInputs<MergeSource> | Promise<MediaInputs<MergeSource>>;
+      video?: never;
+      audio?: never;
+    }
+) & { format?: 'mp4' | 'webm' | 'matroska' | 'mkv' | 'mpegts'; args?: string[]; signal?: AbortSignal };
+
 export interface Runtime {
+  ffmpeg: {
+    readonly supportsInputFactory: boolean;
+    readonly supportsProducerProgress: boolean;
+    merge(options: MergeOptions): ReadableStream<Uint8Array>;
+  };
   /** Blob-backed transport capabilities. */
   blob: RuntimeBlob;
   /** WebView automation capabilities. */
@@ -298,6 +335,7 @@ export interface Runtime {
 }
 
 export interface Gopeed {
+  readonly host: { readonly env: { version: string; os: string; arch: string } };
   /**
    * Register event handlers
    */
@@ -366,5 +404,4 @@ declare global {
   function __gopeed_setFingerprint(fingerprint: Fingerprint): void;
 }
 
-export * from './types/events';
-export {};
+export * from './types/events.js';

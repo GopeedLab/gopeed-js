@@ -1,25 +1,30 @@
 import type {
-  Result,
-  ServerInfo,
   CreateResolve,
-  ResolveResult,
+  CreateTaskBatch,
+  CreateTaskBatchResult,
   CreateTaskWithRequest,
   CreateTaskWithResolveResult,
-  CreateTaskBatch,
-  PatchTask,
-  Task,
-  TaskStatus,
-  TaskBtStats,
-  TaskStats,
   DownloaderStoreConfig,
   Extension,
   InstallExtension,
-  UpdateExtensionSettings,
+  MirrorCandidates,
+  MirrorRequest,
+  PatchTask,
+  Protocol,
+  ResolveResult,
+  Result,
+  ServerInfo,
   SwitchExtension,
+  Task,
+  TaskRuntimeStatus,
+  TaskStats,
+  TaskStatus,
+  TestWebhookRequest,
   UpdateCheckExtensionResp,
+  UpdateExtensionSettings,
 } from '@gopeed/types';
 
-interface ClientOptions {
+export interface ClientOptions {
   host: string;
   token: string;
 }
@@ -65,6 +70,29 @@ class Client {
     });
   }
 
+  public releaseResolve(id: string): Promise<void> {
+    return this.doRequest('DELETE', `/api/v1/resolve/${encodeURIComponent(id)}`);
+  }
+
+  public getTaskStatus(id: string): Promise<TaskRuntimeStatus> {
+    return this.doRequest('GET', `/api/v1/tasks/${encodeURIComponent(id)}/status`);
+  }
+
+  public triggerProtocolJob(protocol: Protocol, name: string): Promise<void> {
+    return this.doRequest(
+      'POST',
+      `/api/v1/protocols/${encodeURIComponent(protocol)}/jobs/${encodeURIComponent(name)}/trigger`,
+    );
+  }
+
+  public getMirrorCandidates(provider: string, data: MirrorRequest): Promise<MirrorCandidates> {
+    return this.doRequest('POST', `/api/v1/mirrors/${encodeURIComponent(provider)}/candidates`, { data });
+  }
+
+  public testWebhook(data: TestWebhookRequest): Promise<void> {
+    return this.doRequest('POST', '/api/v1/webhook/test', { data });
+  }
+
   // ========== Tasks ==========
 
   /**
@@ -83,8 +111,8 @@ class Client {
    * @param request - The request to create a batch of download tasks
    * @returns
    */
-  public async createTaskBatch(request: CreateTaskBatch): Promise<string[]> {
-    return this.doRequest<string[]>('POST', '/api/v1/tasks/batch', {
+  public async createTaskBatch(request: CreateTaskBatch): Promise<CreateTaskBatchResult> {
+    return this.doRequest<CreateTaskBatchResult>('POST', '/api/v1/tasks/batch', {
       data: request,
     });
   }
@@ -118,7 +146,11 @@ class Client {
    * @param notStatus - Filter by excluding task status, can be multiple
    * @returns
    */
-  public async getTasks(id: string[] = [], status: TaskStatus[] = [], notStatus: TaskStatus[] = []): Promise<Task[]> {
+  public async getTasks(
+    id: string[] = [],
+    status: TaskStatus[] = [],
+    notStatus: TaskStatus[] = [],
+  ): Promise<Task[]> {
     return this.doRequest<Task[]>('GET', '/api/v1/tasks', {
       query: this.parseFilterParams(id, status, notStatus),
     });
@@ -129,8 +161,8 @@ class Client {
    * @param id - Task id
    * @returns
    */
-  public async getTaskStats(id: string): Promise<TaskStats> {
-    return this.doRequest<TaskBtStats>('GET', `/api/v1/tasks/${id}/stats`);
+  public async getTaskStats(id: string): Promise<TaskStats | null> {
+    return this.doRequest<TaskStats | null>('GET', `/api/v1/tasks/${id}/stats`);
   }
 
   /**
@@ -147,7 +179,11 @@ class Client {
    * @param status - Filter by task status, can be multiple
    * @param notStatus - Filter by excluding task status, can be multiple
    */
-  public async pauseTasks(id: string[] = [], status: TaskStatus[] = [], notStatus: TaskStatus[] = []): Promise<void> {
+  public async pauseTasks(
+    id: string[] = [],
+    status: TaskStatus[] = [],
+    notStatus: TaskStatus[] = [],
+  ): Promise<void> {
     await this.doRequest('PUT', '/api/v1/tasks/pause', {
       query: this.parseFilterParams(id, status, notStatus),
     });
@@ -170,7 +206,7 @@ class Client {
   public async continueTasks(
     id: string[] = [],
     status: TaskStatus[] = [],
-    notStatus: TaskStatus[] = []
+    notStatus: TaskStatus[] = [],
   ): Promise<void> {
     await this.doRequest('PUT', '/api/v1/tasks/continue', {
       query: this.parseFilterParams(id, status, notStatus),
@@ -197,10 +233,10 @@ class Client {
     id: string[] = [],
     status: TaskStatus[] = [],
     notStatus: TaskStatus[] = [],
-    force = false
+    force = false,
   ): Promise<void> {
     const params = this.parseFilterParams(id, status, notStatus);
-    params?.append('force', force.toString());
+    params.append('force', force.toString());
     await this.doRequest('DELETE', '/api/v1/tasks', {
       query: params,
     });
@@ -293,7 +329,10 @@ class Client {
    * @returns Update check result containing newVersion (empty string if up-to-date)
    */
   public async updateCheckExtension(identity: string): Promise<UpdateCheckExtensionResp> {
-    return this.doRequest<UpdateCheckExtensionResp>('GET', `/api/v1/extensions/${encodeURIComponent(identity)}/update`);
+    return this.doRequest<UpdateCheckExtensionResp>(
+      'GET',
+      `/api/v1/extensions/${encodeURIComponent(identity)}/update`,
+    );
   }
 
   /**
@@ -309,10 +348,10 @@ class Client {
   private async doRequest<T>(
     method: string,
     path: string,
-    { query, data }: { query?: URLSearchParams; data?: object } = {}
+    { query, data }: { query?: URLSearchParams; data?: object } = {},
   ): Promise<T> {
     let url = this.options.host + path;
-    if (query) {
+    if (query?.size) {
       url += `?${query.toString()}`;
     }
     const headers: Record<string, string> = {
@@ -336,6 +375,7 @@ class Client {
       }
       return result.data;
     } catch (error) {
+      if (error instanceof ApiError) throw error;
       throw new ApiError(1000, (error as Error).message);
     }
   }
@@ -343,8 +383,8 @@ class Client {
   private parseFilterParams(
     id: string[] = [],
     status: TaskStatus[] = [],
-    notStatus: TaskStatus[] = []
-  ): URLSearchParams | undefined {
+    notStatus: TaskStatus[] = [],
+  ): URLSearchParams {
     const params = new URLSearchParams();
     if (id.length > 0) {
       for (const taskId of id) {
@@ -361,12 +401,9 @@ class Client {
         params.append('notStatus', taskStatus.toString());
       }
     }
-    if (params.toString() === '') {
-      return undefined;
-    }
     return params;
   }
 }
 
-export { Client, ApiError };
+export { ApiError, Client };
 export default Client;

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 import { readFileSync, writeFileSync } from 'fs';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
 import * as readline from 'readline';
+import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
@@ -34,6 +34,8 @@ const packagePaths = [
   'packages/gopeed-rest/package.json',
   'packages/gopeed/package.json',
   'packages/create-gopeed-ext/package.json',
+  'packages/rspack-plugin/package.json',
+  'packages/testing/package.json',
 ];
 
 const rootPkg = readJson(resolve(root, 'package.json'));
@@ -98,12 +100,15 @@ process.stdin.on('keypress', (_, key) => {
       console.log(`  updated ${rel}`);
     }
 
-    const templateFile = resolve(root, 'packages/create-gopeed-ext/templates/webpack/package.json');
-    const tpl = readJson(templateFile);
-    tpl.devDependencies.gopeed = `^${newVersion}`;
-    writeJson(templateFile, tpl);
-    console.log(`  updated packages/create-gopeed-ext/templates/webpack/package.json`);
-
+    for (const template of ['vanilla', 'rspack']) {
+      const file = resolve(root, 'packages/create-gopeed-ext/templates', template, 'package.json');
+      const pkg = readJson(file);
+      for (const name of ['gopeed', '@gopeed/testing', '@gopeed/rspack-plugin']) {
+        if (name in pkg.devDependencies)
+          pkg.devDependencies[name] = name === '@gopeed/testing' ? newVersion : '^' + newVersion;
+      }
+      writeJson(file, pkg);
+    }
     console.log(`\nDone. New version: ${newVersion}`);
   } else if (key.name === 'escape' || (key.ctrl && key.name === 'c')) {
     process.stdin.setRawMode(false);

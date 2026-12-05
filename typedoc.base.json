@@ -1,5 +1,1 @@
-{
-  "$schema": "https://typedoc.org/schema.json",
-  "excludeExternals": true,
-  "internalModule": "types"
-}
+{ "excludeExternals": true }

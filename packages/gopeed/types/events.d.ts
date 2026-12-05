@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { BtReqExtra, HttpMethod, HttpReqExtra, ReqExtra, Request, Resource, Task } from '@gopeed/types';
 
 /** Request extra is read-only; use task.meta.req methods to modify it. */
@@ -9,8 +8,10 @@ export type ReadonlyExtra<T> = T extends object ? { readonly [K in keyof T]: Rea
  * Protocol-specific operations are no-ops for other protocols.
  * Only methods are combined; extra retains its protocol data union by default.
  */
-export type MutateRequest<E extends ReqExtra = ReqExtra> =
-  Omit<MutateHttpRequest & MutateBtRequest, 'extra'> &
+export type MutateRequest<E extends ReqExtra = ReqExtra> = Omit<
+  MutateHttpRequest & MutateBtRequest,
+  'extra'
+> &
   Pick<MutateBaseRequest<E>, 'extra'>;
 
 export interface MutateTask<E extends ReqExtra = ReqExtra> extends Omit<Task, 'meta'> {
@@ -18,7 +19,7 @@ export interface MutateTask<E extends ReqExtra = ReqExtra> extends Omit<Task, 'm
     readonly req: MutateRequest<E>;
   };
   /** @deprecated Use task.meta.req.setUrl(url) instead. */
-  setUrl(url: string): Promise<void>;
+  setUrl(url: string): void;
 }
 
 /** Task request operations. Read request data through task.meta.req. */
@@ -33,7 +34,7 @@ export interface MutateBaseRequest<E extends ReqExtra = ReqExtra>
    * // After: ctx.task.meta.req.labels = { source: 'new' }
    * ```
    */
-  setLabels(labels: Record<string, string>): Promise<void>;
+  setLabels(labels: Record<string, string>): void;
   /**
    * Adds or replaces one request label, preserving other labels.
    * @example
@@ -43,7 +44,7 @@ export interface MutateBaseRequest<E extends ReqExtra = ReqExtra>
    * // After: ctx.task.meta.req.labels = { source: 'extension', retry: '2' }
    * ```
    */
-  putLabel(key: string, value: string): Promise<void>;
+  putLabel(key: string, value: string): void;
   /**
    * Removes a request label. A missing key is a no-op.
    * @example
@@ -53,7 +54,7 @@ export interface MutateBaseRequest<E extends ReqExtra = ReqExtra>
    * // After: ctx.task.meta.req.labels = { source: 'extension' }
    * ```
    */
-  delLabel(key: string): Promise<void>;
+  delLabel(key: string): void;
 
   /** Optional protocol data. Methods initialize it when needed. */
   readonly extra?: ReadonlyExtra<E>;
@@ -66,12 +67,11 @@ export interface MutateBaseRequest<E extends ReqExtra = ReqExtra>
    * // After: ctx.task.meta.req.url = 'https://example.com/new.zip'
    * ```
    */
-  setUrl(url: string): Promise<void>;
+  setUrl(url: string): void;
 }
 
 /** HTTP operations on the original task request. A type assertion does not change the protocol. */
 export interface MutateHttpRequest extends MutateBaseRequest<HttpReqExtra> {
-
   /**
    * Sets the HTTP method, preserving the body and headers.
    * Has no effect on non-HTTP tasks.
@@ -83,7 +83,7 @@ export interface MutateHttpRequest extends MutateBaseRequest<HttpReqExtra> {
    * // After: ctx.task.meta.req.extra = { method: 'POST', header: { Accept: 'application/json' } }
    * ```
    */
-  setMethod(method: HttpMethod): Promise<void>;
+  setMethod(method: HttpMethod): void;
   /**
    * Replaces the request body. An empty string clears it.
    * Has no effect on non-HTTP tasks.
@@ -95,7 +95,7 @@ export interface MutateHttpRequest extends MutateBaseRequest<HttpReqExtra> {
    * // After: ctx.task.meta.req.extra = { method: 'POST', body: 'new' }
    * ```
    */
-  setBody(body: string): Promise<void>;
+  setBody(body: string): void;
   /**
    * Replaces all headers, preserving the method and body. An empty object clears headers.
    * Has no effect on non-HTTP tasks.
@@ -108,7 +108,7 @@ export interface MutateHttpRequest extends MutateBaseRequest<HttpReqExtra> {
    * // After: ctx.task.meta.req.extra = { method: 'POST', header: { Authorization: 'Bearer new' } }
    * ```
    */
-  setHeaders(headers: Record<string, string>): Promise<void>;
+  setHeaders(headers: Record<string, string>): void;
   /**
    * Adds or replaces one header case-insensitively, preserving other fields.
    * Has no effect on non-HTTP tasks.
@@ -120,7 +120,7 @@ export interface MutateHttpRequest extends MutateBaseRequest<HttpReqExtra> {
    * // After: ctx.task.meta.req.extra.header = { Authorization: 'Bearer new', Accept: 'application/json' }
    * ```
    */
-  putHeader(name: string, value: string): Promise<void>;
+  putHeader(name: string, value: string): void;
   /**
    * Removes a header case-insensitively. A missing name is a no-op.
    * Has no effect on non-HTTP tasks.
@@ -132,12 +132,11 @@ export interface MutateHttpRequest extends MutateBaseRequest<HttpReqExtra> {
    * // After: ctx.task.meta.req.extra.header = { Accept: 'application/json' }
    * ```
    */
-  delHeader(name: string): Promise<void>;
+  delHeader(name: string): void;
 }
 
 /** BT operations on the original task request. A type assertion does not change the protocol. */
 export interface MutateBtRequest extends MutateBaseRequest<BtReqExtra> {
-
   /**
    * Replaces the tracker list instead of appending to it.
    * Has no effect on non-BT tasks.
@@ -149,24 +148,24 @@ export interface MutateBtRequest extends MutateBaseRequest<BtReqExtra> {
    * // After: ctx.task.meta.req.extra = { trackers: ['udp://new.example:80'] }
    * ```
    */
-  setTrackers(trackers: string[]): Promise<void>;
+  setTrackers(trackers: string[]): void;
 }
 
 export interface MutateOnErrorTask<E extends ReqExtra = ReqExtra> extends MutateTask<E> {
   /**
    * Continues the failed task.
    */
-  continue(): Promise<void>;
+  continue(): void;
 }
 
 /** Request view injected into events that retain the legacy label methods. */
 export interface LegacyRequest extends Request {
   /** @deprecated Assign request labels directly in onResolve/onDone. Use task.meta.req.setLabels in onStart/onError. */
-  setLabels(labels: Record<string, string>): Promise<void>;
+  setLabels(labels: Record<string, string>): void;
   /** @deprecated Assign request labels directly in onResolve/onDone. Use task.meta.req.putLabel in onStart/onError. */
-  putLabel(key: string, value: string): Promise<void>;
+  putLabel(key: string, value: string): void;
   /** @deprecated Delete request labels directly in onResolve/onDone. Use task.meta.req.delLabel in onStart/onError. */
-  delLabel(key: string): Promise<void>;
+  delLabel(key: string): void;
 }
 
 /** @deprecated Use MutateTask for onStart or MutateOnErrorTask for onError. */

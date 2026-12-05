@@ -3,9 +3,9 @@ import type { BlobOpener, Settings, WebviewPage } from '../index';
 
 async function storageAndBlob(): Promise<void> {
   const settings: Settings = { text: 'test', number: 1, flag: true, empty: null };
-  const token: string | null = await gopeed.storage.get('token');
+  const token: string | null = gopeed.storage.get('token');
   await gopeed.storage.set('token', token ?? String(settings.text));
-  const keys: string[] = await gopeed.storage.keys();
+  const keys: string[] = gopeed.storage.keys();
   await gopeed.storage.remove(keys[0] ?? 'token');
   await gopeed.storage.clear();
 
@@ -16,16 +16,16 @@ async function storageAndBlob(): Promise<void> {
     if (!response.body) throw new Error('No body');
     return response.body;
   };
-  const url: string = await gopeed.runtime.blob.createObjectURL(opener, { size: 1024, range: true });
+  const url: string = gopeed.runtime.blob.createObjectURL(opener, { size: 1024, range: true });
   await gopeed.runtime.blob.revokeObjectURL(url);
-  await gopeed.runtime.blob.createObjectURL(new Blob(['test']));
+  gopeed.runtime.blob.createObjectURL(new Blob(['test']));
   // @ts-expect-error Direct readable streams require an opener function.
   gopeed.runtime.blob.createObjectURL(new ReadableStream<Uint8Array>());
 }
 
 async function webview(): Promise<void> {
   if (!(await gopeed.runtime.webview.isAvailable())) return;
-  const page: WebviewPage = await gopeed.runtime.webview.open({ headless: true, userAgent: 'test' });
+  const page: WebviewPage = gopeed.runtime.webview.open({ headless: true, userAgent: 'test' });
   try {
     await page.addInitScript('window.ready = true');
     await page.goto('https://example.com', { waitUntil: 'domcontentloaded' });

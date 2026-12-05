@@ -121,6 +121,108 @@
 			"DownloaderStoreConfig": {
 				"description": "Downloader global configuration (storable)",
 				"properties": {
+					"api": {
+						"properties": {
+							"token": {
+								"type": "string"
+							},
+							"address": {
+								"type": "string"
+							},
+							"network": {
+								"type": "string"
+							},
+							"mcpEnable": {
+								"type": "boolean"
+							},
+							"enable": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"token",
+							"address",
+							"network",
+							"mcpEnable",
+							"enable"
+						],
+						"type": "object"
+					},
+					"categories": {
+						"items": {
+							"properties": {
+								"extensions": {
+									"items": {
+										"type": "string"
+									},
+									"type": "array"
+								},
+								"isDeleted": {
+									"type": "boolean"
+								},
+								"isBuiltIn": {
+									"type": "boolean"
+								},
+								"nameKey": {
+									"type": "string"
+								},
+								"path": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"path",
+								"name"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"autoCategorize": {
+						"type": "boolean"
+					},
+					"autoStartTasks": {
+						"type": "boolean"
+					},
+					"githubMirror": {
+						"properties": {
+							"mirrors": {
+								"items": {
+									"properties": {
+										"isDeleted": {
+											"type": "boolean"
+										},
+										"isBuiltIn": {
+											"type": "boolean"
+										},
+										"url": {
+											"type": "string"
+										},
+										"type": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"url",
+										"type"
+									],
+									"type": "object"
+								},
+								"type": "array"
+							},
+							"enabled": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"mirrors",
+							"enabled"
+						],
+						"type": "object"
+					},
 					"downloadDir": {
 						"type": "string",
 						"description": "Default directory to save downloaded files"
@@ -636,6 +738,80 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"Protocol": {
+				"type": "string",
+				"enum": [
+					"http",
+					"bt",
+					"ftp",
+					"ed2k",
+					"hls"
+				]
+			},
+			"MirrorCandidates": {
+				"properties": {
+					"urls": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"urls"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Result_MirrorCandidates_": {
+				"description": "REST API result",
+				"properties": {
+					"code": {
+						"type": "number",
+						"format": "double",
+						"description": "The response code, `0` means success, other values means error."
+					},
+					"msg": {
+						"type": "string",
+						"description": "The response message, if `code` != `0`, this field will contain error message."
+					},
+					"data": {
+						"$ref": "#/components/schemas/MirrorCandidates",
+						"description": "The response data, if `code` == `0`, this field will contain response data."
+					}
+				},
+				"required": [
+					"code",
+					"msg",
+					"data"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"MirrorRequest": {
+				"properties": {
+					"url": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"url"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TestWebhookRequest": {
+				"properties": {
+					"url": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"url"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"HttpMethod": {
 				"type": "string",
 				"enum": [
@@ -701,6 +877,20 @@
 					]
 				}
 			},
+			"FtpReqExtra": {
+				"properties": {
+					"tls": {
+						"type": "string",
+						"enum": [
+							"implicit",
+							"explicit",
+							"none"
+						]
+					}
+				},
+				"type": "object",
+				"additionalProperties": false
+			},
 			"ReqExtra": {
 				"anyOf": [
 					{
@@ -708,6 +898,9 @@
 					},
 					{
 						"$ref": "#/components/schemas/BtReqExtra"
+					},
+					{
+						"$ref": "#/components/schemas/FtpReqExtra"
 					}
 				]
 			},
@@ -753,6 +946,9 @@
 			"Request": {
 				"description": "Download request",
 				"properties": {
+					"rawUrl": {
+						"type": "string"
+					},
 					"url": {
 						"type": "string",
 						"description": "Request url, support http(s) and magnet and local torrent file"
@@ -863,6 +1059,9 @@
 			},
 			"ResolveResult": {
 				"properties": {
+					"suggestedDownloadDir": {
+						"type": "string"
+					},
 					"id": {
 						"type": "string"
 					},
@@ -902,9 +1101,45 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"CreateResolve": {
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Optional caller-provided resolve ID."
+					},
+					"req": {
+						"$ref": "#/components/schemas/Request"
+					}
+				},
+				"required": [
+					"req"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"HttpOptsExtra": {
 				"description": "HTTP download extra options",
 				"properties": {
+					"checksum": {
+						"properties": {
+							"expected": {
+								"type": "string"
+							},
+							"algorithm": {
+								"type": "string",
+								"enum": [
+									"md5",
+									"sha1",
+									"sha256"
+								]
+							}
+						},
+						"required": [
+							"expected",
+							"algorithm"
+						],
+						"type": "object"
+					},
 					"connections": {
 						"type": "number",
 						"format": "double",
@@ -943,6 +1178,16 @@
 			"Options": {
 				"description": "Download options",
 				"properties": {
+					"asDefaultPath": {
+						"type": "boolean"
+					},
+					"size": {
+						"type": "number",
+						"format": "double"
+					},
+					"skipAutoCategorize": {
+						"type": "boolean"
+					},
 					"name": {
 						"type": "string",
 						"description": "Specify the file name, if not set, use the name from resource"
@@ -964,23 +1209,6 @@
 						"description": "Download extra options"
 					}
 				},
-				"type": "object",
-				"additionalProperties": false
-			},
-			"CreateResolve": {
-				"properties": {
-					"req": {
-						"$ref": "#/components/schemas/Request",
-						"description": "Download request"
-					},
-					"opts": {
-						"$ref": "#/components/schemas/Options",
-						"description": "Download options"
-					}
-				},
-				"required": [
-					"req"
-				],
 				"type": "object",
 				"additionalProperties": false
 			},
@@ -1018,7 +1246,25 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"Result_string-Array_": {
+			"CreateTaskBatchResult": {
+				"properties": {
+					"taskIds": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"parentId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"taskIds"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Result_CreateTaskBatchResult_": {
 				"description": "REST API result",
 				"properties": {
 					"code": {
@@ -1031,10 +1277,7 @@
 						"description": "The response message, if `code` != `0`, this field will contain error message."
 					},
 					"data": {
-						"items": {
-							"type": "string"
-						},
-						"type": "array",
+						"$ref": "#/components/schemas/CreateTaskBatchResult",
 						"description": "The response data, if `code` == `0`, this field will contain response data."
 					}
 				},
@@ -1050,10 +1293,23 @@
 				"properties": {
 					"reqs": {
 						"items": {
-							"$ref": "#/components/schemas/Request"
+							"anyOf": [
+								{
+									"$ref": "#/components/schemas/CreateTaskWithRequest"
+								},
+								{
+									"$ref": "#/components/schemas/CreateTaskWithResolveResult"
+								}
+							]
 						},
 						"type": "array",
 						"description": "Download request list"
+					},
+					"group": {
+						"type": "boolean"
+					},
+					"groupName": {
+						"type": "string"
 					},
 					"opts": {
 						"$ref": "#/components/schemas/Options",
@@ -1080,13 +1336,6 @@
 				},
 				"type": "object",
 				"additionalProperties": false
-			},
-			"Protocol": {
-				"type": "string",
-				"enum": [
-					"http",
-					"bt"
-				]
 			},
 			"TaskStatus": {
 				"type": "string",
@@ -1173,6 +1422,39 @@
 			},
 			"Task": {
 				"properties": {
+					"group": {
+						"properties": {
+							"createdAt": {
+								"type": "string"
+							},
+							"path": {
+								"type": "string"
+							},
+							"name": {
+								"type": "string"
+							},
+							"id": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"createdAt",
+							"path",
+							"name",
+							"id"
+						],
+						"type": "object"
+					},
+					"needsPreparation": {
+						"type": "boolean"
+					},
+					"parentId": {
+						"type": "string"
+					},
+					"doneAt": {
+						"type": "string",
+						"nullable": true
+					},
 					"id": {
 						"type": "string",
 						"description": "Task id"
@@ -1221,7 +1503,7 @@
 					"size": {
 						"type": "number",
 						"format": "double",
-						"description": "Task total size(byte)"
+						"deprecated": true
 					},
 					"createdAt": {
 						"type": "string",
@@ -1235,6 +1517,7 @@
 					}
 				},
 				"required": [
+					"doneAt",
 					"id",
 					"protocol",
 					"name",
@@ -1242,7 +1525,6 @@
 					"status",
 					"uploading",
 					"progress",
-					"size",
 					"createdAt",
 					"updatedAt"
 				],
@@ -1302,56 +1584,343 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"TaskBtStats": {
-				"description": "Torrent task stats",
+			"HttpStatsConnection": {
+				"description": "HTTP connection stats",
 				"properties": {
-					"totalPeers": {
+					"total": {
 						"type": "number",
-						"format": "double",
-						"description": "Total peers"
+						"format": "double"
 					},
-					"activePeers": {
+					"downloaded": {
 						"type": "number",
-						"format": "double",
-						"description": "Active peers"
+						"format": "double"
 					},
-					"connectedSeeders": {
+					"completed": {
+						"type": "boolean"
+					},
+					"failed": {
+						"type": "boolean"
+					},
+					"retryTimes": {
 						"type": "number",
-						"format": "double",
-						"description": "Connected seeders"
+						"format": "double"
+					}
+				},
+				"required": [
+					"total",
+					"downloaded",
+					"completed",
+					"failed",
+					"retryTimes"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TaskHttpStats": {
+				"description": "HTTP task stats",
+				"properties": {
+					"connections": {
+						"items": {
+							"$ref": "#/components/schemas/HttpStatsConnection"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"connections"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"PieceMap": {
+				"properties": {
+					"encoding": {
+						"type": "string"
 					},
+					"pieceCount": {
+						"type": "number",
+						"format": "double"
+					},
+					"pieceSize": {
+						"type": "number",
+						"format": "double"
+					},
+					"completedPieces": {
+						"type": "number",
+						"format": "double"
+					},
+					"data": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"encoding",
+					"pieceCount",
+					"pieceSize",
+					"completedPieces",
+					"data"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"BtSnapshot": {
+				"properties": {
 					"seedBytes": {
 						"type": "number",
-						"format": "double",
-						"description": "Total seed bytes"
+						"format": "double"
 					},
 					"seedRatio": {
 						"type": "number",
-						"format": "double",
-						"description": "Seed ratio",
-						"example": 0.1
+						"format": "double"
 					},
 					"seedTime": {
 						"type": "number",
-						"format": "double",
-						"description": "Total seed time(s)"
+						"format": "double"
+					},
+					"pieceMap": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/PieceMap"
+							}
+						],
+						"nullable": true
+					}
+				},
+				"required": [
+					"seedBytes",
+					"seedRatio",
+					"seedTime",
+					"pieceMap"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Ed2kSnapshot": {
+				"properties": {
+					"upload": {
+						"type": "number",
+						"format": "double"
+					},
+					"totalDone": {
+						"type": "number",
+						"format": "double"
+					},
+					"totalReceived": {
+						"type": "number",
+						"format": "double"
+					},
+					"totalWanted": {
+						"type": "number",
+						"format": "double"
+					},
+					"pieceMap": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/PieceMap"
+							}
+						],
+						"nullable": true
+					}
+				},
+				"required": [
+					"upload",
+					"totalDone",
+					"totalReceived",
+					"totalWanted",
+					"pieceMap"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"HlsSnapshot": {
+				"properties": {
+					"segmentsTotal": {
+						"type": "number",
+						"format": "double"
+					},
+					"segmentsDone": {
+						"type": "number",
+						"format": "double"
+					},
+					"segmentsFailed": {
+						"type": "number",
+						"format": "double"
+					}
+				},
+				"required": [
+					"segmentsTotal",
+					"segmentsDone",
+					"segmentsFailed"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"PeerStats": {
+				"properties": {
+					"address": {
+						"type": "string"
+					},
+					"client": {
+						"type": "string"
+					},
+					"downloadSpeed": {
+						"type": "number",
+						"format": "double"
+					},
+					"uploadSpeed": {
+						"type": "number",
+						"format": "double"
+					},
+					"pieceCount": {
+						"type": "number",
+						"format": "double"
+					},
+					"completion": {
+						"type": "number",
+						"format": "double"
+					},
+					"relevance": {
+						"type": "number",
+						"format": "double"
+					},
+					"source": {
+						"type": "string"
+					},
+					"transport": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"address",
+					"client",
+					"downloadSpeed",
+					"uploadSpeed",
+					"pieceCount",
+					"source",
+					"transport"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"BtRuntime": {
+				"properties": {
+					"totalPeers": {
+						"type": "number",
+						"format": "double"
+					},
+					"activePeers": {
+						"type": "number",
+						"format": "double"
+					},
+					"connectedSeeders": {
+						"type": "number",
+						"format": "double"
+					},
+					"connectedLeechers": {
+						"type": "number",
+						"format": "double"
+					},
+					"peers": {
+						"items": {
+							"$ref": "#/components/schemas/PeerStats"
+						},
+						"type": "array",
+						"nullable": true
 					}
 				},
 				"required": [
 					"totalPeers",
 					"activePeers",
 					"connectedSeeders",
-					"seedBytes",
-					"seedRatio",
-					"seedTime"
+					"connectedLeechers",
+					"peers"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Ed2kRuntime": {
+				"properties": {
+					"state": {
+						"type": "string"
+					},
+					"paused": {
+						"type": "boolean"
+					},
+					"activePeers": {
+						"type": "number",
+						"format": "double"
+					},
+					"totalPeers": {
+						"type": "number",
+						"format": "double"
+					},
+					"downloadRate": {
+						"type": "number",
+						"format": "double"
+					},
+					"uploadRate": {
+						"type": "number",
+						"format": "double"
+					},
+					"peers": {
+						"items": {
+							"$ref": "#/components/schemas/PeerStats"
+						},
+						"type": "array",
+						"nullable": true
+					}
+				},
+				"required": [
+					"state",
+					"paused",
+					"activePeers",
+					"totalPeers",
+					"downloadRate",
+					"uploadRate",
+					"peers"
 				],
 				"type": "object",
 				"additionalProperties": false
 			},
 			"TaskStats": {
-				"$ref": "#/components/schemas/TaskBtStats"
+				"properties": {
+					"snapshot": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/TaskHttpStats"
+							},
+							{
+								"$ref": "#/components/schemas/BtSnapshot"
+							},
+							{
+								"$ref": "#/components/schemas/Ed2kSnapshot"
+							},
+							{
+								"$ref": "#/components/schemas/HlsSnapshot"
+							}
+						],
+						"nullable": true
+					},
+					"runtime": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/BtRuntime"
+							},
+							{
+								"$ref": "#/components/schemas/Ed2kRuntime"
+							}
+						],
+						"nullable": true
+					}
+				},
+				"required": [
+					"snapshot",
+					"runtime"
+				],
+				"type": "object",
+				"additionalProperties": false
 			},
-			"Result_TaskStats_": {
+			"Result_TaskStats-or-null_": {
 				"description": "REST API result",
 				"properties": {
 					"code": {
@@ -1364,7 +1933,114 @@
 						"description": "The response message, if `code` != `0`, this field will contain error message."
 					},
 					"data": {
-						"$ref": "#/components/schemas/TaskStats",
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/TaskStats"
+							}
+						],
+						"nullable": true,
+						"description": "The response data, if `code` == `0`, this field will contain response data."
+					}
+				},
+				"required": [
+					"code",
+					"msg",
+					"data"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TaskRuntimeStatus": {
+				"properties": {
+					"status": {
+						"$ref": "#/components/schemas/TaskStatus"
+					},
+					"used": {
+						"type": "number",
+						"format": "double"
+					},
+					"speed": {
+						"type": "number",
+						"format": "double"
+					},
+					"downloaded": {
+						"type": "number",
+						"format": "double"
+					},
+					"total": {
+						"type": "number",
+						"format": "double"
+					},
+					"uploadSpeed": {
+						"type": "number",
+						"format": "double"
+					},
+					"uploaded": {
+						"type": "number",
+						"format": "double"
+					},
+					"extractStatus": {
+						"type": "string"
+					},
+					"extractProgress": {
+						"type": "number",
+						"format": "double"
+					},
+					"files": {
+						"items": {
+							"properties": {
+								"downloaded": {
+									"type": "number",
+									"format": "double"
+								},
+								"size": {
+									"type": "number",
+									"format": "double"
+								},
+								"index": {
+									"type": "number",
+									"format": "double"
+								}
+							},
+							"required": [
+								"downloaded",
+								"size",
+								"index"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"status",
+					"used",
+					"speed",
+					"downloaded",
+					"total",
+					"uploadSpeed",
+					"uploaded",
+					"extractStatus",
+					"extractProgress",
+					"files"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Result_TaskRuntimeStatus_": {
+				"description": "REST API result",
+				"properties": {
+					"code": {
+						"type": "number",
+						"format": "double",
+						"description": "The response code, `0` means success, other values means error."
+					},
+					"msg": {
+						"type": "string",
+						"description": "The response message, if `code` != `0`, this field will contain error message."
+					},
+					"data": {
+						"$ref": "#/components/schemas/TaskRuntimeStatus",
 						"description": "The response data, if `code` == `0`, this field will contain response data."
 					}
 				},
@@ -1389,7 +2065,7 @@
 	"info": {
 		"title": "Introduction",
 		"version": "v1",
-		"description": "This is gopeed RESTful API document. You can use this API to manage download tasks.\n\n# Response Format\n\nAll APIs return JSON format response. The response format is:\n\n```json\n{\n  \"code\": 0,\n  \"message\": \"\",\n  \"data\": null\n}\n```\n\n- `code`: The response code, `0` means success, other values means error.\n- `message`: The response message, if `code` != `0`, this field will contain error message.\n- `data`: The response data, if `code` == `0`, this field will contain response data.\n\n# Authentication\n\nWhen configed API token in Gopeed, should pass `X-Api-Token` in request header.\n\n# JavaScript Library\n\nWe provide a JavaScript library to help you use this API. You can install it by npm:\n\n```bash\nnpm install @gopeed/rest\n```\n\nThen you can use it in your code:\n\n```js\nimport Client from \"@gopeed/rest\";\n\n(async function(){\n  const client = new Client();\n  // Config host and API token\n  // const client = new Client({\"host:\":\"http://api.xxx.com\", \"token\": \"your api token\"});\n\n  // Create a http download task\n  await client.createTask({\n    \"req\":{\n      \"url\": \"https://gopeed.com\"\n    }\n  });\n\n  // Create a bt download task\n  await client.createTask({\n    \"req\":{\n      \"url\": \"magnet:?xt=urn:btih:xxx\"\n    }\n  });\n});\n````\n",
+		"description": "This is gopeed RESTful API document. You can use this API to manage download tasks.\n\n# Response Format\n\nAll APIs return JSON format response. The response format is:\n\n```json\n{\n  \"code\": 0,\n  \"msg\": \"\",\n  \"data\": null\n}\n```\n\n- `code`: The response code, `0` means success, other values means error.\n- `msg`: The response message, if `code` != `0`, this field will contain error message.\n- `data`: The response data, if `code` == `0`, this field will contain response data.\n\n# Authentication\n\nWhen configed API token in Gopeed, should pass `X-Api-Token` in request header.\n\n# JavaScript Library\n\nWe provide a JavaScript library to help you use this API. You can install it by npm:\n\n```bash\nnpm install @gopeed/rest\n```\n\nThen you can use it in your code:\n\n```js\nimport Client from \"@gopeed/rest\";\n\n(async function(){\n  const client = new Client();\n  // Config host and API token\n  // const client = new Client({\"host\":\"http://api.xxx.com\", \"token\": \"your api token\"});\n\n  // Create a http download task\n  await client.createTask({\n    \"req\":{\n      \"url\": \"https://gopeed.com\"\n    }\n  });\n\n  // Create a bt download task\n  await client.createTask({\n    \"req\":{\n      \"url\": \"magnet:?xt=urn:btih:xxx\"\n    }\n  });\n});\n````\n",
 		"license": {
 			"name": "MIT"
 		},
@@ -1799,6 +2475,165 @@
 				"parameters": []
 			}
 		},
+		"/api/v1/protocols/{protocol}/jobs/{name}/trigger": {
+			"post": {
+				"operationId": "TriggerProtocolJob",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_void_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Info"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "protocol",
+						"required": true,
+						"schema": {
+							"$ref": "#/components/schemas/Protocol"
+						}
+					},
+					{
+						"in": "path",
+						"name": "name",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/api/v1/mirrors/{provider}/candidates": {
+			"post": {
+				"operationId": "GetMirrorCandidates",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_MirrorCandidates_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Info"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "provider",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MirrorRequest"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/webhook/test": {
+			"post": {
+				"operationId": "TestWebhook",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_void_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Info"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/TestWebhookRequest"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/resolve/{id}": {
+			"delete": {
+				"operationId": "ReleaseResolve",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_void_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tasks"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
 		"/api/v1/resolve": {
 			"post": {
 				"operationId": "Resolve",
@@ -2033,7 +2868,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Result_string-Array_"
+									"$ref": "#/components/schemas/Result_CreateTaskBatchResult_"
 								}
 							}
 						}
@@ -2201,7 +3036,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Result_TaskStats_"
+									"$ref": "#/components/schemas/Result_TaskStats-or-null_"
 								}
 							}
 						}
@@ -2220,6 +3055,41 @@
 				"parameters": [
 					{
 						"description": "- Task id",
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/api/v1/tasks/{id}/status": {
+			"get": {
+				"operationId": "Status",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_TaskRuntimeStatus_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tasks"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [
+					{
 						"in": "path",
 						"name": "id",
 						"required": true,
