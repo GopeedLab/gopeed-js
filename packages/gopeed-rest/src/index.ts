@@ -35,6 +35,7 @@ interface HttpOptions {
 export type ClientOptions = HttpOptions | { transport: RestTransport };
 
 class ApiError extends Error {
+  readonly kind = 'api';
   code: number;
   msg: string;
 
@@ -313,8 +314,6 @@ class Client {
   public async updateExtension(identity: string): Promise<void> {
     await this.request('POST', `/api/v1/extensions/${encodeURIComponent(identity)}/update`);
   }
-
-  // ========== Private ==========
 
   /** Call any core API endpoint, including routes without a named SDK method. */
   public async request<T>(method: string, path: string, { query, data }: { query?: URLSearchParams; data?: unknown } = {}): Promise<T> {

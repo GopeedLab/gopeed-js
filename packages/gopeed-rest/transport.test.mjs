@@ -17,5 +17,5 @@ test('named and raw calls use the same transport and preserve repeated keys', as
 
 test('application errors keep their Gopeed code', async () => {
   const client = new Client({ transport: async () => ({ code: 2001, msg: 'missing', data: null }) });
-  await assert.rejects(client.getTask('missing'), error => error instanceof ApiError && error.code === 2001);
+  await assert.rejects(client.getTask('missing'), error => error instanceof ApiError && error.code === 2001 && error.kind === 'api');
 });
