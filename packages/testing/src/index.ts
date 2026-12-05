@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { resolve as absolute, join } from 'node:path';
 import type { ResolveResult } from '@gopeed/types';
 import metadata from '../package.json';
+import { startWebviewRpc } from '../webview/server.cjs';
 import { latestVersion, releaseBinary } from './binary';
 
 export interface WebviewRpcOptions {
@@ -69,17 +70,17 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
   const temp = await mkdtemp(join(tmpdir(), 'gopeed-testing-'));
   const shutdown = new AbortController();
   const active = new Set<Promise<unknown>>();
+  let service: Awaited<ReturnType<typeof startWebviewRpc>> | undefined;
+  try {
+    if (options.webview === undefined) service = await startWebviewRpc();
+  } catch (error) {
+    await rm(temp, { recursive: true, force: true });
+    throw error;
+  }
   function commonArgs(opts: RunOptions) {
     const args = ['--format', 'json'];
     const proxy = opts.proxy ?? options.proxy;
     if (proxy) args.push('--proxy', proxy);
-    const rpc = opts.webview ?? options.webview;
-    if (rpc) {
-      args.push('--webview-provider', 'rpc');
-      if (rpc.network) args.push('--webview-network', rpc.network);
-      if (rpc.address) args.push('--webview-address', rpc.address);
-      if (rpc.token) args.push('--webview-token', rpc.token);
-    }
     return args;
   }
 
@@ -89,6 +90,16 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
     if (opts.signal) signals.push(opts.signal);
     const signal = AbortSignal.any(signals);
     signal.throwIfAborted();
+    const external = opts.webview ?? options.webview;
+    const session = external === undefined ? service?.session() : undefined;
+    const rpc = external ?? session?.rpc;
+    if (rpc) {
+      const flags = ['--webview-provider', 'rpc'];
+      if (rpc.network) flags.push('--webview-network', rpc.network);
+      if (rpc.address) flags.push('--webview-address', rpc.address);
+      if (rpc.token) flags.push('--webview-token', rpc.token);
+      args.splice(args.indexOf('--format') + 2, 0, ...flags);
+    }
     return new Promise<T>((ok, fail) => {
       const child = spawn(binary, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
       const abort = () => child.kill('SIGKILL');
@@ -126,7 +137,7 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
           );
         }
       });
-    });
+    }).finally(() => session?.dispose());
   }
   function tracked<T>(operation: () => Promise<T>) {
     if (shutdown.signal.aborted) return Promise.reject<T>(new Error('Test host disposed'));
@@ -160,6 +171,7 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
     async dispose() {
       shutdown.abort(new Error('Test host disposed'));
       await Promise.allSettled(active);
+      await service?.dispose();
       await rm(temp, { recursive: true, force: true });
     },
   };

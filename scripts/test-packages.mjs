@@ -11,6 +11,8 @@ import { parseArgs, promisify } from 'node:util';
 
 import { verifyInstall } from '../tests/fixtures/mcp-client.mjs';
 
+import { verifyWebviewProxy } from '../tests/fixtures/webview-proxy.mjs';
+
 const { values } = parseArgs({
   options: { packages: { type: 'string' }, binary: { type: 'string' }, mcpBinary: { type: 'string' } },
 });
@@ -102,6 +104,7 @@ try {
       if (template === 'rspack') {
         await verifyPlugin(dir, host);
         await verifyProxy(fromConsumer, dir);
+        await verifyWebviewProxy(fromConsumer.createTestHost, { extensionDir: dir, binaryPath: cli });
       }
     } finally {
       await host.dispose();

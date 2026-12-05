@@ -18,7 +18,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "webview"
   ],
   "scripts": {
     "build": "rslib build"
@@ -27,8 +28,10 @@
     "access": "public"
   },
   "dependencies": {
+    "@gopeed/types": "workspace:*",
+    "@webviewjs/webview": "0.6.0",
     "fflate": "^0.8.3",
-    "@gopeed/types": "workspace:*"
+    "koffi": "2.16.2"
   },
   "engines": {
     "node": ">=22"
