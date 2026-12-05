@@ -21,8 +21,6 @@ jobs:
       - run: node scripts/pin-host.mjs
       - run: pnpm build && pnpm test:types && pnpm test
       - run: node scripts/pack.mjs "$RUNNER_TEMP/packages"
-      - name: Install native CLI runtime
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0
       - run: node scripts/test-packages.mjs --packages "$RUNNER_TEMP/packages"
       - name: Publish verified tarballs
         run: |

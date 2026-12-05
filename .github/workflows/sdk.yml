@@ -15,15 +15,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GopeedLab/gopeed
-          ref: 04d4bc4be92d7047c451fbb188d5d1349265b1b9
+          ref: 4a3e0c174ddcb64bd7e7e5d02f0dabb1a9668d89
           path: .host
       - uses: actions/setup-go@v5
         with:
           go-version-file: .host/go.mod
           cache-dependency-path: .host/go.sum
-      - name: Install native CLI build dependencies
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev
-      - run: go build -tags nosqlite,webview -o "$RUNNER_TEMP/gopeed" ./cmd/gopeed
+      - run: CGO_ENABLED=0 go build -tags nosqlite -o "$RUNNER_TEMP/gopeed" ./cmd/gopeed
         working-directory: .host
       - name: Build isolated MCP test server
         working-directory: .host

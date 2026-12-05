@@ -7,15 +7,22 @@ import type { ResolveResult } from '@gopeed/types';
 import metadata from '../package.json';
 import { latestVersion, releaseBinary } from './binary';
 
+export interface WebviewRpcOptions {
+  provider?: 'rpc';
+  network?: 'tcp' | 'unix';
+  address?: string;
+  token?: string;
+}
 export interface TestHostOptions {
   extensionDir: string;
   version?: string;
   binaryPath?: string;
   cacheDir?: string;
   timeoutMs?: number;
-  webview?: { provider: 'go' | 'rpc'; network?: 'tcp' | 'unix'; address?: string; token?: string };
+  webview?: WebviewRpcOptions | false;
 }
 export interface RunOptions {
+  webview?: WebviewRpcOptions | false;
   timeoutMs?: number;
   signal?: AbortSignal;
 }
@@ -60,8 +67,17 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
   const temp = await mkdtemp(join(tmpdir(), 'gopeed-testing-'));
   const shutdown = new AbortController();
   const active = new Set<Promise<unknown>>();
-  const common = ['--format', 'json'];
-  for (const [key, value] of Object.entries(options.webview ?? {})) common.push('--webview-' + key, value);
+  function commonArgs(opts: RunOptions) {
+    const args = ['--format', 'json'];
+    const rpc = opts.webview ?? options.webview;
+    if (rpc) {
+      args.push('--webview-provider', 'rpc');
+      if (rpc.network) args.push('--webview-network', rpc.network);
+      if (rpc.address) args.push('--webview-address', rpc.address);
+      if (rpc.token) args.push('--webview-token', rpc.token);
+    }
+    return args;
+  }
 
   async function run<T>(args: string[], opts: RunOptions): Promise<T> {
     const timeout = opts.timeoutMs ?? options.timeoutMs ?? 60_000;
@@ -115,7 +131,7 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
     return job;
   }
   function requestArgs(opts: RequestOptions) {
-    const args = [...common, '--extension', dir];
+    const args = [...commonArgs(opts), '--extension', dir];
     for (const [flag, values] of [
       ['--label', opts.labels],
       ['--setting', opts.settings],
@@ -134,9 +150,9 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
         return run<DownloadReceipt>([...requestArgs(opts), '-D', output, url], opts);
       }),
     eval: <T>(code: string, opts: RunOptions = {}) =>
-      tracked(() => run<T>(['ext', 'eval', ...common, '-e', code], opts)),
+      tracked(() => run<T>(['ext', 'eval', ...commonArgs(opts), '-e', code], opts)),
     evalFile: <T>(path: string, opts: RunOptions = {}) =>
-      tracked(() => run<T>(['ext', 'eval', ...common, absolute(path)], opts)),
+      tracked(() => run<T>(['ext', 'eval', ...commonArgs(opts), absolute(path)], opts)),
     async dispose() {
       shutdown.abort(new Error('Test host disposed'));
       await Promise.allSettled(active);

@@ -39,7 +39,7 @@ else console.log(JSON.stringify(args));
 `,
     { mode: 0o755 },
   );
-  const host = await createTestHost({ extensionDir: dir, binaryPath });
+  const host = await createTestHost({ extensionDir: dir, binaryPath, webview: false });
   t.after(() => host.dispose());
   assert.equal(host.version, undefined);
   await assert.rejects(access(log), { code: 'ENOENT' });
@@ -60,6 +60,18 @@ else console.log(JSON.stringify(args));
     '--setting',
     'x=two words',
     'https://example.org',
+  ]);
+  const rpc = { network: 'tcp', address: '127.0.0.1:7499', token: 'fixture' };
+  const rpcArgs = await host.eval('probe', { webview: rpc });
+  assert.deepEqual(rpcArgs.slice(4, -2), [
+    '--webview-provider',
+    'rpc',
+    '--webview-network',
+    rpc.network,
+    '--webview-address',
+    rpc.address,
+    '--webview-token',
+    rpc.token,
   ]);
   await assert.rejects(host.eval('fail'), /test error[\s\S]*diagnostic marker/);
   await assert.rejects(host.eval('missing-runtime'), {
