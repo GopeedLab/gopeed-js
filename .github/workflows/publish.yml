@@ -22,7 +22,7 @@ jobs:
       - run: pnpm build && pnpm test:types && pnpm test
       - run: node scripts/pack.mjs "$RUNNER_TEMP/packages"
       - name: Prepare WebKitGTK for the packed extension tests
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0 libayatana-appindicator3-1 xvfb
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libxdo3 xvfb
       - run: xvfb-run -a node scripts/test-packages.mjs --packages "$RUNNER_TEMP/packages"
       - name: Publish verified tarballs
         run: |
