@@ -87,6 +87,7 @@ try {
     const host = await fromConsumer.createTestHost({ extensionDir: dir, binaryPath: cli });
     try {
       const binaryVersion = await host.eval('gopeed.host.env.version');
+      assert.equal(await host.eval('gopeed.runtime.webview.isAvailable()'), true);
       if (!cli) {
         const expected = (await pkg(new URL('../packages/testing/package.json', import.meta.url)))
           .hostVersion;

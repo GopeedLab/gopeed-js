@@ -78,7 +78,7 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
       child.stdout.on('data', (chunk) => stdout.push(chunk));
       child.stderr.on('data', (chunk) => stderr.push(chunk));
       child.once('error', fail);
-      child.once('close', (code) => {
+      child.once('close', (code, exitSignal) => {
         signal.removeEventListener('abort', abort);
         if (signal.aborted) {
           fail(signal.reason);
@@ -86,6 +86,11 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
         }
         const output = Buffer.concat(stdout).toString('utf8');
         const diagnostic = Buffer.concat(stderr).toString('utf8');
+        if (code !== 0 && !output.trim()) {
+          const reason = exitSignal ? `was killed by ${exitSignal}` : `exited ${code}`;
+          fail(new Error(`Gopeed CLI ${reason}${diagnostic ? '\n' + diagnostic.trimEnd() : ''}`));
+          return;
+        }
         try {
           const value = JSON.parse(output);
           if (code !== 0)

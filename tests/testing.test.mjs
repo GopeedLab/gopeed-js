@@ -32,6 +32,7 @@ const args=process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)},JSON.stringify(args)+'\\n');
 console.error('diagnostic marker');
 if(args.includes('fail')){console.log(JSON.stringify({status:'failed',error:'test error'}));process.exitCode=1;}
+else if(args.includes('missing-runtime')){console.error('error while loading shared libraries: libwebkit2gtk-4.1.so.0');process.exitCode=127;}
 else if(args.includes('invalid'))console.log('not JSON');
 else if(args.includes('wait'))setTimeout(()=>{},30000);
 else console.log(JSON.stringify(args));
@@ -61,6 +62,10 @@ else console.log(JSON.stringify(args));
     'https://example.org',
   ]);
   await assert.rejects(host.eval('fail'), /test error[\s\S]*diagnostic marker/);
+  await assert.rejects(host.eval('missing-runtime'), {
+    message:
+      'Gopeed CLI exited 127\ndiagnostic marker\nerror while loading shared libraries: libwebkit2gtk-4.1.so.0',
+  });
   await assert.rejects(host.eval('invalid'), /Invalid Gopeed CLI JSON/);
   await assert.rejects(host.eval('wait', { timeoutMs: 25 }), { name: 'TimeoutError' });
   const controller = new AbortController();
