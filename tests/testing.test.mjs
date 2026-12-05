@@ -81,9 +81,7 @@ test('exact and latest tags select verified, reusable platform binaries', async 
   const dir = await setup(t);
   const versions = ['v2.4.1', 'v2.4.2'];
   const binary = process.platform === 'win32' ? 'gopeed.exe' : 'gopeed';
-  const bytes = zipSync({ [binary]: Buffer.from('fixture executable') });
-  const digest = createHash('sha256').update(bytes).digest('hex');
-  const os = process.platform === 'win32' ? 'windows' : process.platform;
+  const os = { darwin: 'macos', linux: 'linux', win32: 'windows' }[process.platform];
   const arch = process.arch === 'x64' ? 'amd64' : process.arch;
   const urls = [];
   t.mock.method(globalThis, 'fetch', async (input) => {
@@ -91,7 +89,10 @@ test('exact and latest tags select verified, reusable platform binaries', async 
     urls.push(url.href);
     if (url.hostname === 'api.github.com') return Response.json({ tag_name: versions[1] });
     const [, version, file] = url.pathname.match(/\/download\/(v[^/]+)\/([^/]+)$/);
-    const zip = `gopeed-cli-${version}-${os}-${arch}.zip`;
+    const folder = `gopeed-cli-${version}-${os}-${arch}`;
+    const zip = `${folder}.zip`;
+    const bytes = zipSync({ [`${folder}/${binary}`]: Buffer.from('fixture executable') });
+    const digest = createHash('sha256').update(bytes).digest('hex');
     if (file === 'gopeed-cli-checksums.txt')
       return new Response((version === 'v9.9.9' ? '0'.repeat(64) : digest) + '  ' + zip + '\n');
     assert.equal(file, zip);

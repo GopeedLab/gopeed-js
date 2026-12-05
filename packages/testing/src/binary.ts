@@ -24,10 +24,15 @@ export function releaseBinary(
 ): Promise<string> {
   if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version))
     throw new Error('Specify an exact Gopeed release tag such as v2.0.1');
-  const os = process.platform === 'win32' ? 'windows' : process.platform;
+  const platforms: Partial<Record<NodeJS.Platform, string>> = {
+    win32: 'windows',
+    darwin: 'macos',
+    linux: 'linux',
+  };
+  const os = platforms[process.platform];
   const arch = process.arch === 'x64' ? 'amd64' : process.arch;
-  if (!['darwin', 'windows', 'linux'].includes(os) || !['arm64', 'amd64'].includes(arch))
-    throw new Error(`Unsupported CLI platform: ${os}/${arch}`);
+  if (!os || !['arm64', 'amd64'].includes(arch))
+    throw new Error(`Unsupported CLI platform: ${process.platform}/${arch}`);
   const directory = join(cacheDir, version, `${os}-${arch}`);
   const name = os === 'windows' ? 'gopeed.exe' : 'gopeed';
   const target = join(directory, name);
@@ -44,7 +49,8 @@ export function releaseBinary(
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
-    const archive = `gopeed-cli-${version}-${os}-${arch}.zip`;
+    const folder = `gopeed-cli-${version}-${os}-${arch}`;
+    const archive = `${folder}.zip`;
     const base = `${releases}/download/${version}`;
     const checksums = await (await get(`${base}/gopeed-cli-checksums.txt`)).text();
     const checksum = checksums
@@ -55,8 +61,9 @@ export function releaseBinary(
     const bytes = Buffer.from(await (await get(`${base}/${archive}`)).arrayBuffer());
     if (createHash('sha256').update(bytes).digest('hex') !== checksum.toLowerCase())
       throw new Error(`SHA-256 mismatch: ${archive}`);
-    const contents = unzipSync(bytes, { filter: (entry) => entry.name === name })[name];
-    if (!contents?.length) throw new Error(`Missing ${name} in ${archive}`);
+    const entryPath = `${folder}/${name}`;
+    const contents = unzipSync(bytes, { filter: (entry) => entry.name === entryPath })[entryPath];
+    if (!contents?.length) throw new Error(`Missing ${entryPath} in ${archive}`);
     await mkdir(directory, { recursive: true });
     const staging = await mkdtemp(join(directory, '.install-'));
     try {

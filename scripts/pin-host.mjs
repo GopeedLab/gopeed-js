@@ -5,7 +5,7 @@ if (!release.ok) throw new Error('Cannot select stable Gopeed release: ' + relea
 const { tag_name: tag, assets } = await release.json();
 if (!/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error('Expected a stable Gopeed tag: ' + tag);
 const expected = ['gopeed-cli-checksums.txt'];
-for (const os of ['linux', 'darwin', 'windows'])
+for (const os of ['linux', 'macos', 'windows'])
   for (const arch of ['amd64', 'arm64']) expected.push(`gopeed-cli-${tag}-${os}-${arch}.zip`);
 const names = new Set(assets.map((asset) => asset.name));
 for (const name of expected) if (!names.has(name)) throw new Error(`Release ${tag} is missing ${name}`);
