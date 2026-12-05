@@ -99,7 +99,10 @@ try {
           expected,
         );
       }
-      if (template === 'rspack') await verifyPlugin(dir, host);
+      if (template === 'rspack') {
+        await verifyPlugin(dir, host);
+        await verifyProxy(fromConsumer, dir);
+      }
     } finally {
       await host.dispose();
     }
@@ -107,6 +110,34 @@ try {
   }
 } finally {
   await rm(root, { recursive: true, force: true });
+}
+
+async function verifyProxy(suite, extensionDir) {
+  const upstream = createServer((request, response) => {
+    assert.equal(request.url, 'http://proxy-test.invalid/file.txt');
+    response.end('from test proxy');
+  });
+  upstream.listen(0, '127.0.0.1');
+  await once(upstream, 'listening');
+  try {
+    const host = await suite.createTestHost({
+      extensionDir,
+      binaryPath: cli,
+      proxy: 'http://127.0.0.1:' + upstream.address().port,
+    });
+    try {
+      const url = 'http://proxy-test.invalid/file.txt';
+      assert.equal(await host.eval(`fetch(${JSON.stringify(url)}).then(r => r.text())`), 'from test proxy');
+      assert.equal((await host.resolve(url)).res.files[0].name, 'file.txt');
+      const receipt = await host.download(url);
+      assert.equal(await readFile(receipt.files[0].path, 'utf8'), 'from test proxy');
+    } finally {
+      await host.dispose();
+    }
+  } finally {
+    upstream.closeAllConnections();
+    await new Promise((done) => upstream.close(done));
+  }
 }
 
 async function verifyPlugin(dir, host) {

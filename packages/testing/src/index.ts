@@ -19,9 +19,11 @@ export interface TestHostOptions {
   binaryPath?: string;
   cacheDir?: string;
   timeoutMs?: number;
+  proxy?: string;
   webview?: WebviewRpcOptions | false;
 }
 export interface RunOptions {
+  proxy?: string;
   webview?: WebviewRpcOptions | false;
   timeoutMs?: number;
   signal?: AbortSignal;
@@ -69,6 +71,8 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
   const active = new Set<Promise<unknown>>();
   function commonArgs(opts: RunOptions) {
     const args = ['--format', 'json'];
+    const proxy = opts.proxy ?? options.proxy;
+    if (proxy) args.push('--proxy', proxy);
     const rpc = opts.webview ?? options.webview;
     if (rpc) {
       args.push('--webview-provider', 'rpc');

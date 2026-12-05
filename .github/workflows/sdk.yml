@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GopeedLab/gopeed
-          ref: 4a3e0c174ddcb64bd7e7e5d02f0dabb1a9668d89
+          ref: 3bfb3f7edf91881dcc75e26db5453f1b641c8c83
           path: .host
       - uses: actions/setup-go@v5
         with:
