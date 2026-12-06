@@ -76,7 +76,7 @@ gopeed.events.onResolve((ctx) => {
 `gopeed-dev` is the Gopeed SDK’s companion skill for extension development and REST API integration.
 
 ```sh
-npx skills add GopeedLab/gopeed-js --skill gopeed-dev
+npx skills add GopeedLab/gopeed-js
 ```
 
 Once installed, ask your agent to “Build a Gopeed extension that downloads the images on this album page” or “Add a Download with Gopeed button to my app.” With a connection to your Gopeed MCP endpoint, the agent can also install the extension and verify which files it resolves. [View the skill](skills/gopeed-dev/SKILL.md)

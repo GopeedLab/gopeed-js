@@ -76,7 +76,7 @@ gopeed.events.onResolve((ctx) => {
 `gopeed-dev` 是 Gopeed SDK 的配套 Skill，提供扩展开发和 REST API 接入指引。
 
 ```sh
-npx skills add GopeedLab/gopeed-js --skill gopeed-dev
+npx skills add GopeedLab/gopeed-js
 ```
 
 安装后，可以让助手“写一个下载这个相册图片的 Gopeed 扩展”，或“给我的应用加一个用 Gopeed 下载的按钮”。连接到 Gopeed 的 MCP 服务后，助手还可以安装扩展并验证解析结果。[查看 Skill](skills/gopeed-dev/SKILL.md)
