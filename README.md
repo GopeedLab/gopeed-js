@@ -1,100 +1,80 @@
 # Gopeed JavaScript SDK
 
-Build an extension that turns a webpage into downloadable files, or give an application a “Download with Gopeed” action. Extensions run JavaScript inside Gopeed. Applications use the REST client to create, monitor and manage tasks on a running instance.
+[![gopeed on npm](https://img.shields.io/npm/v/gopeed?logo=npm&label=gopeed)](https://www.npmjs.com/package/gopeed)
+[![@gopeed/rest on npm](https://img.shields.io/npm/v/%40gopeed%2Frest?logo=npm&label=%40gopeed%2Frest)](https://www.npmjs.com/package/@gopeed/rest)
+[![SDK CI](https://github.com/GopeedLab/gopeed-js/actions/workflows/sdk.yml/badge.svg)](https://github.com/GopeedLab/gopeed-js/actions/workflows/sdk.yml)
 
-The examples below use Node.js 22.12 or newer and pnpm. [Gopeed developer documentation](https://docs.gopeed.com/dev.html)
+**English** · [简体中文](README_zh-CN.md)
 
-## Create an extension
+The JavaScript and TypeScript SDK for Gopeed. Use `@gopeed/rest` in your app to send downloads to a running Gopeed instance and track their progress. Use the `gopeed` extension API to teach Gopeed how to turn a URL into downloadable files.
 
-Run `pnpm create gopeed-ext` to choose a name and template interactively. To generate a project in a script, supply both options.
+## REST client
+
+Enable the API in Gopeed, then install the client in your application.
 
 ```sh
-pnpm create gopeed-ext album --template rspack
-cd gopeed-extension-album
-pnpm install
-pnpm test
+npm install @gopeed/rest
 ```
 
-The name `album` becomes `gopeed-extension-album` in the directory, package and manifest. You can also pass `--name album`. Both templates include a resolver and a test that checks the filename and contents of a downloaded Blob.
-
-| Template  | Edit                                                | Run                                                                                        |
-| --------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `vanilla` | `index.js` and the URL match in `manifest.json`     | `pnpm test` runs the script directly in Gopeed.                                            |
-| `rspack`  | `src/index.ts` and the URL match in `manifest.json` | `pnpm test` builds `dist/index.js` before testing. `pnpm check` runs Biome and TypeScript. |
-
-Gopeed loads the script listed in the manifest when a URL matches. Handle the request in `gopeed.events.onResolve` and set `ctx.res` to the files you want Gopeed to download. [Example resolver](packages/create-gopeed-ext/templates/vanilla/index.js)
-
-To try the extension in a running Gopeed instance, connect to its MCP endpoint and call `install_extension` with the absolute project `path` on the Gopeed host. Use the returned identity with `get_extension`, then call `resolve_task` with the URL in your manifest. For a Git installation, supply a repository `url` that contains the manifest and its script entries.
-
-## Connect a REST client
-
-Enable the API in the target Gopeed instance and install the client with `pnpm add @gopeed/rest`. Use the host and API token from that instance. The local default is `http://127.0.0.1:9999` with an empty token.
+This example sends a file to Gopeed and reads the first progress snapshot. `createTask()` returns a task ID you can keep to query, pause or resume the download later.
 
 ```js
 import Client from '@gopeed/rest';
 
 const client = new Client({ host: 'http://127.0.0.1:9999', token: '' });
-const id = await client.createTask({ req: { url: 'https://example.com/file.zip' } });
-const status = await client.getTaskStatus(id);
-console.log(id, status.status, status.downloaded, status.total);
+const id = await client.createTask({
+  req: { url: 'https://raw.githubusercontent.com/GopeedLab/gopeed/main/LICENSE' },
+});
+
+const { status, downloaded, total } = await client.getTaskStatus(id);
+console.log(id, status, downloaded, total);
 ```
 
-Use `@gopeed/types` for explicit request and response types. For other languages, use the OpenAPI specification. [REST client](packages/gopeed-rest/README.md) · [OpenAPI](packages/gopeed-openapi/swagger.json)
+`new Client()` uses the local address and empty token shown above. For an authenticated instance, pass its API token. The client includes TypeScript declarations and exports `ApiError` for handling API errors. [Client reference](packages/gopeed-rest/README.md) · [OpenAPI specification](packages/gopeed-openapi/swagger.json)
 
-## Test with the Gopeed CLI
+## Extension development
 
-The generated project configures its host in `test/host-options.mjs`. Each operation starts a Gopeed CLI process. Pass the original URL to `download()` so the extension resolves the files and downloads all of them in one process, including temporary Blob URLs.
+Use Node.js 22.12+ and pnpm to scaffold and test an extension. Run `pnpm create gopeed-ext` for the interactive prompt, or supply the name and template directly.
+
+```sh
+pnpm create gopeed-ext hello --template vanilla
+cd gopeed-extension-hello
+pnpm install
+pnpm test
+```
+
+The generator uses `gopeed-extension-hello` for the directory, manifest and package name. In the Vanilla JS template, Gopeed loads `index.js` when a URL matches a rule in `manifest.json`. Inside the handler, the host provides the `gopeed` global. For example, this resolver turns the template URL into a text file.
 
 ```js
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import test from 'node:test';
-import { createTestHost } from '@gopeed/testing';
-
-test('downloads the example extension file', async (t) => {
-  const host = await createTestHost({ extensionDir: process.cwd() });
-  t.after(() => host.dispose());
-
-  const url = 'https://example.com/blob';
-  const { res } = await host.resolve(url);
-  assert.deepEqual(
-    res.files.map((file) => file.name),
-    ['hello.txt'],
-  );
-
-  const { files } = await host.download(url);
-  assert.deepEqual(
-    files.map((file) => file.relativePath),
-    ['example/hello.txt'],
-  );
-  assert.equal(await readFile(files[0].path, 'utf8'), 'hello world');
+gopeed.events.onResolve((ctx) => {
+  const body = new Blob(['hello world']);
+  const url = gopeed.runtime.blob.createObjectURL(body);
+  ctx.res = {
+    name: 'example',
+    size: body.size,
+    range: false,
+    files: [{ name: 'hello.txt', path: '', size: body.size, req: { url } }],
+  };
 });
 ```
 
-The published testing package pins a CLI release at build time. On first use it downloads the ZIP for your OS and architecture and caches the executable. `host.version` returns the selected tag. Pass `version` for another release or `binaryPath` for a local CLI. Node starts a system WebView RPC service by default. Set `proxy` on the host to share one upstream proxy between the CLI and WebView, or override it on an individual call. [Testing options and examples](packages/testing/README.md)
+`pnpm test` runs the extension with the Gopeed CLI and verifies that downloading `https://example.com/blob` produces `example/hello.txt` containing `hello world`. To use TypeScript or bundle npm dependencies, choose `--template rspack`. Edit `src/index.ts`, run `pnpm check` for Biome and TypeScript, and run `pnpm test` to build and test the bundle. [Test host options](packages/testing/README.md)
 
-## Develop with an agent
+## Packages
 
-Install the repository's skill with `npx skills add GopeedLab/gopeed-js --skill gopeed-dev`. Ask your agent to “build an extension that resolves the files on this album page” or “add a Send to Gopeed action to my app.” Connect the agent to the target Gopeed MCP endpoint to install and verify an extension there. [gopeed-dev skill](skills/gopeed-dev/SKILL.md)
+| Package                                                   | What it provides                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [@gopeed/rest](packages/gopeed-rest/README.md)            | REST client for tasks, configuration and installed extensions                     |
+| [@gopeed/types](packages/gopeed-types/README.md)          | TypeScript models for API requests and responses                                  |
+| [gopeed](packages/gopeed/README.md)                       | Type declarations for the extension runtime and its events                        |
+| [create-gopeed-ext](packages/create-gopeed-ext/README.md) | Project generator for Vanilla JS or Rspack with Biome                             |
+| [@gopeed/testing](packages/testing/README.md)             | A CLI-backed test host for resolving URLs, checking downloads and running scripts |
+| [@gopeed/rspack-plugin](packages/rspack-plugin/README.md) | Node module and global polyfills for extension bundles                            |
 
-## Workspace development
+## Coding agents
 
-Use Node.js 22.12 or newer and the pnpm version in `package.json`. Rslib builds the SDK libraries. The workspace build also regenerates the OpenAPI specification.
+Install the Gopeed skill with `npx skills add GopeedLab/gopeed-js --skill gopeed-dev`. Try “Add a Download with Gopeed action to my app” or “Build an extension that downloads the images on this album page.” An agent connected to your Gopeed MCP endpoint can install the extension and verify which files it resolves. [Gopeed development skill](skills/gopeed-dev/SKILL.md)
 
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm check
-pnpm test:types
-pnpm test
-pnpm run docs
-```
+## Contributing
 
-| Package                                                   | Purpose                                                |
-| --------------------------------------------------------- | ------------------------------------------------------ |
-| [gopeed](packages/gopeed/README.md)                       | Extension runtime declarations and event types         |
-| [@gopeed/types](packages/gopeed-types/README.md)          | REST request and response models                       |
-| [@gopeed/rest](packages/gopeed-rest/README.md)            | REST client and transport                              |
-| [@gopeed/rspack-plugin](packages/rspack-plugin/README.md) | Node module and global polyfills for extension bundles |
-| [@gopeed/testing](packages/testing/README.md)             | Extension integration tests using the Gopeed CLI       |
-| [create-gopeed-ext](packages/create-gopeed-ext/README.md) | Vanilla JS and Rspack project generator                |
+Use the pnpm version in `package.json`. From the repository root, run `pnpm install --frozen-lockfile`, then `pnpm build`. Run `pnpm check`, `pnpm test:types` and `pnpm test` before submitting a change. Generate the API reference with `pnpm run docs`.
