@@ -71,9 +71,15 @@ gopeed.events.onResolve((ctx) => {
 | [@gopeed/testing](packages/testing/README.md)             | 使用 Gopeed CLI 测试 URL 解析、文件下载和脚本执行 |
 | [@gopeed/rspack-plugin](packages/rspack-plugin/README.md) | 为扩展打包提供 Node 模块和全局变量的垫片          |
 
-## 使用编程助手
+## 配套 Skill
 
-运行 `npx skills add GopeedLab/gopeed-js --skill gopeed-dev` 安装 Gopeed Skill。可以让助手“给我的应用加一个用 Gopeed 下载的按钮”，也可以让它“写一个扩展，下载这个相册页面里的图片”。助手连接到你的 Gopeed MCP 服务后，还可以安装扩展并验证解析出的文件。[Gopeed 开发 Skill](skills/gopeed-dev/SKILL.md)
+`gopeed-dev` 是 Gopeed SDK 的配套 Skill，提供扩展开发和 REST API 接入指引。
+
+```sh
+npx skills add GopeedLab/gopeed-js --skill gopeed-dev
+```
+
+安装后，可以让助手“写一个下载这个相册图片的 Gopeed 扩展”，或“给我的应用加一个用 Gopeed 下载的按钮”。连接到 Gopeed 的 MCP 服务后，助手还可以安装扩展并验证解析结果。[查看 Skill](skills/gopeed-dev/SKILL.md)
 
 ## 参与开发
 

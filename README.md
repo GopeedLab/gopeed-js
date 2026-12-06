@@ -71,9 +71,15 @@ gopeed.events.onResolve((ctx) => {
 | [@gopeed/testing](packages/testing/README.md)             | A CLI-backed test host for resolving URLs, checking downloads and running scripts |
 | [@gopeed/rspack-plugin](packages/rspack-plugin/README.md) | Node module and global polyfills for extension bundles                            |
 
-## Coding agents
+## Companion Skill
 
-Install the Gopeed skill with `npx skills add GopeedLab/gopeed-js --skill gopeed-dev`. Try “Add a Download with Gopeed action to my app” or “Build an extension that downloads the images on this album page.” An agent connected to your Gopeed MCP endpoint can install the extension and verify which files it resolves. [Gopeed development skill](skills/gopeed-dev/SKILL.md)
+`gopeed-dev` is the Gopeed SDK’s companion skill for extension development and REST API integration.
+
+```sh
+npx skills add GopeedLab/gopeed-js --skill gopeed-dev
+```
+
+Once installed, ask your agent to “Build a Gopeed extension that downloads the images on this album page” or “Add a Download with Gopeed button to my app.” With a connection to your Gopeed MCP endpoint, the agent can also install the extension and verify which files it resolves. [View the skill](skills/gopeed-dev/SKILL.md)
 
 ## Contributing
 
