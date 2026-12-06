@@ -1,0 +1,40 @@
+{
+  "name": "@gopeed/testing",
+  "version": "2.0.0",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "webview"
+  ],
+  "scripts": {
+    "build": "rslib build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@gopeed/types": "workspace:*",
+    "@webviewjs/webview": "0.6.0",
+    "fflate": "^0.8.3",
+    "koffi": "2.16.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

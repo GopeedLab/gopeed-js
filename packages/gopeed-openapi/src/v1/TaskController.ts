@@ -1,14 +1,14 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable no-unused-vars */
-import {
+import type {
+  CreateTaskBatch,
+  CreateTaskBatchResult,
   CreateTaskWithRequest,
   CreateTaskWithResolveResult,
-  Task,
-  TaskStatus,
-  CreateTaskBatch,
-  Result,
-  TaskStats,
   PatchTask,
+  Result,
+  Task,
+  TaskRuntimeStatus,
+  TaskStats,
+  TaskStatus,
 } from '@gopeed/types';
 import {
   Body,
@@ -37,7 +37,9 @@ export class UsersController extends Controller {
    */
   @Security('X-Api-Token')
   @Post()
-  public async createTask(@Body() req: CreateTaskWithResolveResult | CreateTaskWithRequest): Promise<Result<string>> {
+  public async createTask(
+    @Body() req: CreateTaskWithResolveResult | CreateTaskWithRequest,
+  ): Promise<Result<string>> {
     return null as unknown as Result<string>;
   }
 
@@ -47,8 +49,8 @@ export class UsersController extends Controller {
    */
   @Security('X-Api-Token')
   @Post('/batch')
-  public async createTaskBatch(@Body() req: CreateTaskBatch): Promise<Result<string[]>> {
-    return null as unknown as Result<string[]>;
+  public async createTaskBatch(@Body() req: CreateTaskBatch): Promise<Result<CreateTaskBatchResult>> {
+    return null as unknown as Result<CreateTaskBatchResult>;
   }
 
   /**
@@ -88,7 +90,7 @@ export class UsersController extends Controller {
   public async getTasks(
     @Query() id: string[] = [],
     @Query() status: TaskStatus[] = [],
-    @Query() notStatus: TaskStatus[] = []
+    @Query() notStatus: TaskStatus[] = [],
   ): Promise<Result<Task[]>> {
     return null as unknown as Result<Task[]>;
   }
@@ -100,8 +102,14 @@ export class UsersController extends Controller {
    */
   @Security('X-Api-Token')
   @Get('{id}/stats')
-  public async stats(@Path() id: string): Promise<Result<TaskStats>> {
-    return null as unknown as Result<TaskStats>;
+  public async stats(@Path() id: string): Promise<Result<TaskStats | null>> {
+    return null as unknown as Result<TaskStats | null>;
+  }
+
+  @Security('X-Api-Token')
+  @Get('{id}/status')
+  public async status(@Path() id: string): Promise<Result<TaskRuntimeStatus>> {
+    return null as unknown as Result<TaskRuntimeStatus>;
   }
 
   /**
@@ -129,7 +137,7 @@ export class UsersController extends Controller {
   public async pauseTasks(
     @Query() id: string[] = [],
     @Query() status: TaskStatus[] = [],
-    @Query() notStatus: TaskStatus[] = []
+    @Query() notStatus: TaskStatus[] = [],
   ): Promise<Result<void>> {
     return null as unknown as Result<void>;
   }
@@ -159,7 +167,7 @@ export class UsersController extends Controller {
   public async continueTasks(
     @Query() id: string[] = [],
     @Query() status: TaskStatus[] = [],
-    @Query() notStatus: TaskStatus[] = []
+    @Query() notStatus: TaskStatus[] = [],
   ): Promise<Result<void>> {
     return null as unknown as Result<void>;
   }
@@ -192,7 +200,7 @@ export class UsersController extends Controller {
     @Query() id: string[] = [],
     @Query() status: TaskStatus[] = [],
     @Query() notStatus: TaskStatus[] = [],
-    @Query() force = false
+    @Query() force = false,
   ): Promise<Result<void>> {
     return null as unknown as Result<void>;
   }

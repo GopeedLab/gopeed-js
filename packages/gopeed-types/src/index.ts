@@ -1,4 +1,13 @@
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS' | 'CONNECT' | 'TRACE';
+export type HttpMethod =
+  | 'GET'
+  | 'POST'
+  | 'PUT'
+  | 'DELETE'
+  | 'PATCH'
+  | 'HEAD'
+  | 'OPTIONS'
+  | 'CONNECT'
+  | 'TRACE';
 export type HttpHeader = { [key: string]: string };
 
 /**
@@ -124,7 +133,10 @@ export interface BtReqExtra {
   trackers?: string[];
 }
 
-export type ReqExtra = HttpReqExtra | BtReqExtra;
+export interface FtpReqExtra {
+  tls?: 'implicit' | 'explicit' | 'none';
+}
+export type ReqExtra = HttpReqExtra | BtReqExtra | FtpReqExtra;
 
 /**
  * HTTP download extra options
@@ -133,6 +145,7 @@ export type ReqExtra = HttpReqExtra | BtReqExtra;
  * }
  */
 export interface HttpOptsExtra {
+  checksum?: { algorithm: 'md5' | 'sha1' | 'sha256'; expected: string };
   /**
    * Concurrent connections
    */
@@ -171,6 +184,7 @@ export type OptsExtra = HttpOptsExtra;
  * }
  */
 export interface Request {
+  rawUrl?: string;
   /**
    * Request url, support http(s) and magnet and local torrent file
    */
@@ -248,6 +262,7 @@ export interface Resource {
 }
 
 export interface ResolveResult {
+  suggestedDownloadDir?: string;
   id: string;
   res: Resource;
 }
@@ -256,6 +271,9 @@ export interface ResolveResult {
  * Download options
  */
 export interface Options {
+  asDefaultPath?: boolean;
+  size?: number;
+  skipAutoCategorize?: boolean;
   /**
    * Specify the file name, if not set, use the name from resource
    */
@@ -274,7 +292,7 @@ export interface Options {
   extra?: OptsExtra;
 }
 
-export type Protocol = 'http' | 'bt';
+export type Protocol = 'http' | 'bt' | 'ftp' | 'ed2k' | 'hls';
 
 export type TaskStatus = 'ready' | 'running' | 'pause' | 'wait' | 'error' | 'done';
 
@@ -327,6 +345,10 @@ export interface TaskProgress {
 }
 
 export interface Task {
+  group?: { id: string; name: string; path: string; createdAt: string };
+  needsPreparation?: boolean;
+  parentId?: string;
+  doneAt: string | null;
   /**
    * Task id
    */
@@ -362,9 +384,9 @@ export interface Task {
    */
   progress: TaskProgress;
   /**
-   * Task total size(byte)
+   * @deprecated Read the total from meta.res.size or the runtime status endpoint.
    */
-  size: number;
+  size?: number;
   /**
    * Task created time, ISO 8601 format
    * @example "2023-03-04T19:11:01.8468886+08:00"
@@ -408,17 +430,88 @@ export interface TaskBtStats {
   seedTime: number;
 }
 
-export type TaskStats = TaskBtStats;
+export interface PieceMap {
+  encoding: string;
+  pieceCount: number;
+  pieceSize: number;
+  completedPieces: number;
+  data: string;
+}
+export interface PeerStats {
+  address: string;
+  client: string;
+  downloadSpeed: number;
+  uploadSpeed: number;
+  pieceCount: number;
+  completion?: number;
+  relevance?: number;
+  source: string;
+  transport: string;
+}
+export interface BtSnapshot {
+  seedBytes: number;
+  seedRatio: number;
+  seedTime: number;
+  pieceMap: PieceMap | null;
+}
+export interface BtRuntime {
+  totalPeers: number;
+  activePeers: number;
+  connectedSeeders: number;
+  connectedLeechers: number;
+  peers: PeerStats[] | null;
+}
+export interface Ed2kSnapshot {
+  upload: number;
+  totalDone: number;
+  totalReceived: number;
+  totalWanted: number;
+  pieceMap: PieceMap | null;
+}
+export interface Ed2kRuntime {
+  state: string;
+  paused: boolean;
+  activePeers: number;
+  totalPeers: number;
+  downloadRate: number;
+  uploadRate: number;
+  peers: PeerStats[] | null;
+}
+export interface HlsSnapshot {
+  segmentsTotal: number;
+  segmentsDone: number;
+  segmentsFailed: number;
+}
+export interface TaskStats {
+  snapshot: TaskHttpStats | BtSnapshot | Ed2kSnapshot | HlsSnapshot | null;
+  runtime: BtRuntime | Ed2kRuntime | null;
+}
+export interface TaskRuntimeStatus {
+  status: TaskStatus;
+  used: number;
+  speed: number;
+  downloaded: number;
+  total: number;
+  uploadSpeed: number;
+  uploaded: number;
+  extractStatus: string;
+  extractProgress: number;
+  files: { index: number; size: number; downloaded: number }[];
+}
+export interface MirrorRequest {
+  url: string;
+}
+export interface MirrorCandidates {
+  urls: string[];
+}
+export interface TestWebhookRequest {
+  url: string;
+}
 
 export interface CreateResolve {
-  /**
-   * Download request
-   */
+  /** Optional caller-provided resolve ID. */
+  id?: string;
   req: Request;
-  /**
-   * Download options
-   */
-  opts?: Options;
 }
 
 export interface CreateTaskWithResolveResult {
@@ -447,11 +540,18 @@ export interface CreateTaskBatch {
   /**
    * Download request list
    */
-  reqs: Request[];
+  reqs: (CreateTaskWithRequest | CreateTaskWithResolveResult)[];
+  group?: boolean;
+  groupName?: string;
   /**
    * Download options
    */
   opts?: Options;
+}
+
+export interface CreateTaskBatchResult {
+  taskIds: string[];
+  parentId?: string;
 }
 
 // ===== HTTP Stats =====
@@ -460,6 +560,7 @@ export interface CreateTaskBatch {
  * HTTP connection stats
  */
 export interface HttpStatsConnection {
+  total: number;
   downloaded: number;
   completed: boolean;
   failed: boolean;
@@ -581,6 +682,21 @@ export interface ArchiveConfig {
  * Downloader global configuration (storable)
  */
 export interface DownloaderStoreConfig {
+  api?: { enable: boolean; mcpEnable: boolean; network: string; address: string; token: string };
+  categories?: {
+    name: string;
+    path: string;
+    nameKey?: string;
+    isBuiltIn?: boolean;
+    isDeleted?: boolean;
+    extensions?: string[];
+  }[];
+  autoCategorize?: boolean;
+  autoStartTasks?: boolean;
+  githubMirror?: {
+    enabled: boolean;
+    mirrors: { type: string; url: string; isBuiltIn?: boolean; isDeleted?: boolean }[];
+  };
   /**
    * Default directory to save downloaded files
    */

@@ -1,27 +1,32 @@
 {
   "name": "@gopeed/rest",
-  "version": "1.8.0",
+  "version": "2.0.0",
   "description": "",
   "repository": {
     "type": "git",
     "url": "https://github.com/GopeedLab/gopeed-js",
     "directory": "packages/gopeed-rest"
   },
-  "main": "dist/index.js",
+  "main": "./dist/index.cjs",
   "exports": {
     ".": {
-      "require": "./dist/index.cjs",
-      "default": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "type": "module",
-  "types": "dist/index.d.ts",
+  "types": "./dist/index.d.ts",
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc index.ts"
+    "build": "rslib build"
   },
   "publishConfig": {
     "access": "public"
@@ -34,5 +39,6 @@
   "license": "ISC",
   "dependencies": {
     "@gopeed/types": "workspace:*"
-  }
+  },
+  "module": "./dist/index.js"
 }
