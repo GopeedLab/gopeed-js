@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GopeedLab/gopeed
-          ref: d5370e6493cf64b38c85ded8e2405c431acc5da1
+          ref: 4a6254b4d1ada4998096d75115d5a6c9f45e1e76
           path: .host
       - uses: actions/setup-go@v5
         with:
@@ -26,7 +26,7 @@ jobs:
       - name: Build isolated MCP test server
         working-directory: .host
         run: |
-          git fetch --depth=1 origin 72ca999b768465441a9eac916d8aedaea2f42267
+          git fetch --depth=1 origin 6e17a999a4e903b261684bd7c61109634857e5a2
           git checkout --detach FETCH_HEAD
           go build -tags nosqlite -o "$RUNNER_TEMP/mcp-fixture" "$GITHUB_WORKSPACE/tests/fixtures/mcp-host.go"
       - run: pnpm install --frozen-lockfile
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GopeedLab/gopeed
-          ref: d5370e6493cf64b38c85ded8e2405c431acc5da1
+          ref: 4a6254b4d1ada4998096d75115d5a6c9f45e1e76
           path: .host
       - uses: actions/setup-go@v5
         with:
