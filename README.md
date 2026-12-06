@@ -6,7 +6,7 @@
 
 **English** · [简体中文](README_zh-CN.md)
 
-The JavaScript and TypeScript SDK for Gopeed. Use `@gopeed/rest` in your app to send downloads to a running Gopeed instance and track their progress. Use the `gopeed` extension API to teach Gopeed how to turn a URL into downloadable files.
+The Gopeed JavaScript SDK for REST API integration and extension development.
 
 ## REST client
 

@@ -6,7 +6,7 @@
 
 [English](README.md) · **简体中文**
 
-Gopeed 的 JavaScript 和 TypeScript 开发工具包。在自己的应用中，可以用 `@gopeed/rest` 向运行中的 Gopeed 提交下载任务、查询进度。要让 Gopeed 支持新的网站，可以用 `gopeed` 扩展 API 把页面链接解析为可下载的文件。
+Gopeed 的 JavaScript 开发套件，支持 REST API 接入和 Gopeed 扩展开发。
 
 ## REST 客户端
 
