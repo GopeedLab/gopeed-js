@@ -1,4 +1,5 @@
 {
+  "name": "@gopeed/sdk-source",
   "private": true,
   "version": "2.0.0",
   "type": "module",
@@ -8,7 +9,7 @@
     "check": "biome check .",
     "docs": "typedoc",
     "bump": "node scripts/bump.js",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs packages/gopeed-rest/transport.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

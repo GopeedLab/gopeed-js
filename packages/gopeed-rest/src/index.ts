@@ -24,12 +24,23 @@ import type {
   UpdateExtensionSettings,
 } from '@gopeed/types';
 
-export interface ClientOptions {
+export interface RestRequest {
+  method: string;
+  path: string;
+  data?: unknown;
+}
+
+export type RestTransport = (request: RestRequest) => Promise<Result<unknown>>;
+
+interface HttpOptions {
   host: string;
   token: string;
 }
 
+export type ClientOptions = HttpOptions | { transport: RestTransport };
+
 class ApiError extends Error {
+  readonly kind = 'api';
   code: number;
   msg: string;
 
@@ -41,10 +52,10 @@ class ApiError extends Error {
 }
 
 class Client {
-  private options: ClientOptions;
+  private transport: RestTransport;
 
   constructor(options: ClientOptions = { host: 'http://127.0.0.1:9999', token: '' }) {
-    this.options = options;
+    this.transport = 'transport' in options ? options.transport : createHttpTransport(options);
   }
 
   // ========== Info ==========
@@ -54,7 +65,7 @@ class Client {
    * @returns
    */
   public async getInfo(): Promise<ServerInfo> {
-    return this.doRequest<ServerInfo>('GET', '/api/v1/info');
+    return this.request<ServerInfo>('GET', '/api/v1/info');
   }
 
   // ========== Resolve ==========
@@ -65,32 +76,32 @@ class Client {
    * @returns
    */
   public async resolve(request: CreateResolve): Promise<ResolveResult> {
-    return this.doRequest<ResolveResult>('POST', '/api/v1/resolve', {
+    return this.request<ResolveResult>('POST', '/api/v1/resolve', {
       data: request,
     });
   }
 
   public releaseResolve(id: string): Promise<void> {
-    return this.doRequest('DELETE', `/api/v1/resolve/${encodeURIComponent(id)}`);
+    return this.request('DELETE', `/api/v1/resolve/${encodeURIComponent(id)}`);
   }
 
   public getTaskStatus(id: string): Promise<TaskRuntimeStatus> {
-    return this.doRequest('GET', `/api/v1/tasks/${encodeURIComponent(id)}/status`);
+    return this.request('GET', `/api/v1/tasks/${encodeURIComponent(id)}/status`);
   }
 
   public triggerProtocolJob(protocol: Protocol, name: string): Promise<void> {
-    return this.doRequest(
+    return this.request(
       'POST',
       `/api/v1/protocols/${encodeURIComponent(protocol)}/jobs/${encodeURIComponent(name)}/trigger`,
     );
   }
 
   public getMirrorCandidates(provider: string, data: MirrorRequest): Promise<MirrorCandidates> {
-    return this.doRequest('POST', `/api/v1/mirrors/${encodeURIComponent(provider)}/candidates`, { data });
+    return this.request('POST', `/api/v1/mirrors/${encodeURIComponent(provider)}/candidates`, { data });
   }
 
   public testWebhook(data: TestWebhookRequest): Promise<void> {
-    return this.doRequest('POST', '/api/v1/webhook/test', { data });
+    return this.request('POST', '/api/v1/webhook/test', { data });
   }
 
   // ========== Tasks ==========
@@ -101,7 +112,7 @@ class Client {
    * @returns
    */
   public async createTask(request: CreateTaskWithResolveResult | CreateTaskWithRequest): Promise<string> {
-    return this.doRequest<string>('POST', '/api/v1/tasks', {
+    return this.request<string>('POST', '/api/v1/tasks', {
       data: request,
     });
   }
@@ -112,7 +123,7 @@ class Client {
    * @returns
    */
   public async createTaskBatch(request: CreateTaskBatch): Promise<CreateTaskBatchResult> {
-    return this.doRequest<CreateTaskBatchResult>('POST', '/api/v1/tasks/batch', {
+    return this.request<CreateTaskBatchResult>('POST', '/api/v1/tasks/batch', {
       data: request,
     });
   }
@@ -125,7 +136,7 @@ class Client {
    * @param request - The patch request
    */
   public async patchTask(id: string, request: PatchTask): Promise<void> {
-    await this.doRequest('PATCH', `/api/v1/tasks/${id}`, {
+    await this.request('PATCH', `/api/v1/tasks/${id}`, {
       data: request,
     });
   }
@@ -136,7 +147,7 @@ class Client {
    * @returns
    */
   public async getTask(id: string): Promise<Task> {
-    return this.doRequest<Task>('GET', `/api/v1/tasks/${id}`);
+    return this.request<Task>('GET', `/api/v1/tasks/${id}`);
   }
 
   /**
@@ -151,7 +162,7 @@ class Client {
     status: TaskStatus[] = [],
     notStatus: TaskStatus[] = [],
   ): Promise<Task[]> {
-    return this.doRequest<Task[]>('GET', '/api/v1/tasks', {
+    return this.request<Task[]>('GET', '/api/v1/tasks', {
       query: this.parseFilterParams(id, status, notStatus),
     });
   }
@@ -162,7 +173,7 @@ class Client {
    * @returns
    */
   public async getTaskStats(id: string): Promise<TaskStats | null> {
-    return this.doRequest<TaskStats | null>('GET', `/api/v1/tasks/${id}/stats`);
+    return this.request<TaskStats | null>('GET', `/api/v1/tasks/${id}/stats`);
   }
 
   /**
@@ -170,7 +181,7 @@ class Client {
    * @param id - Task id
    */
   public async pauseTask(id: string): Promise<void> {
-    await this.doRequest('PUT', `/api/v1/tasks/${id}/pause`);
+    await this.request('PUT', `/api/v1/tasks/${id}/pause`);
   }
 
   /**
@@ -184,7 +195,7 @@ class Client {
     status: TaskStatus[] = [],
     notStatus: TaskStatus[] = [],
   ): Promise<void> {
-    await this.doRequest('PUT', '/api/v1/tasks/pause', {
+    await this.request('PUT', '/api/v1/tasks/pause', {
       query: this.parseFilterParams(id, status, notStatus),
     });
   }
@@ -194,7 +205,7 @@ class Client {
    * @param id - Task id
    */
   public async continueTask(id: string): Promise<void> {
-    await this.doRequest('PUT', `/api/v1/tasks/${id}/continue`);
+    await this.request('PUT', `/api/v1/tasks/${id}/continue`);
   }
 
   /**
@@ -208,7 +219,7 @@ class Client {
     status: TaskStatus[] = [],
     notStatus: TaskStatus[] = [],
   ): Promise<void> {
-    await this.doRequest('PUT', '/api/v1/tasks/continue', {
+    await this.request('PUT', '/api/v1/tasks/continue', {
       query: this.parseFilterParams(id, status, notStatus),
     });
   }
@@ -219,7 +230,7 @@ class Client {
    * @param force - Delete files
    */
   public async deleteTask(id: string, force = false): Promise<void> {
-    await this.doRequest('DELETE', `/api/v1/tasks/${id}?force=${force}`);
+    await this.request('DELETE', `/api/v1/tasks/${id}?force=${force}`);
   }
 
   /**
@@ -237,7 +248,7 @@ class Client {
   ): Promise<void> {
     const params = this.parseFilterParams(id, status, notStatus);
     params.append('force', force.toString());
-    await this.doRequest('DELETE', '/api/v1/tasks', {
+    await this.request('DELETE', '/api/v1/tasks', {
       query: params,
     });
   }
@@ -249,7 +260,7 @@ class Client {
    * @returns
    */
   public async getConfig(): Promise<DownloaderStoreConfig> {
-    return this.doRequest<DownloaderStoreConfig>('GET', '/api/v1/config');
+    return this.request<DownloaderStoreConfig>('GET', '/api/v1/config');
   }
 
   /**
@@ -257,7 +268,7 @@ class Client {
    * @param config - The new configuration
    */
   public async putConfig(config: DownloaderStoreConfig): Promise<void> {
-    await this.doRequest('PUT', '/api/v1/config', {
+    await this.request('PUT', '/api/v1/config', {
       data: config,
     });
   }
@@ -270,7 +281,7 @@ class Client {
    * @returns The identity of the installed extension
    */
   public async installExtension(request: InstallExtension): Promise<string> {
-    return this.doRequest<string>('POST', '/api/v1/extensions', {
+    return this.request<string>('POST', '/api/v1/extensions', {
       data: request,
     });
   }
@@ -280,7 +291,7 @@ class Client {
    * @returns
    */
   public async getExtensions(): Promise<Extension[]> {
-    return this.doRequest<Extension[]>('GET', '/api/v1/extensions');
+    return this.request<Extension[]>('GET', '/api/v1/extensions');
   }
 
   /**
@@ -289,7 +300,7 @@ class Client {
    * @returns
    */
   public async getExtension(identity: string): Promise<Extension> {
-    return this.doRequest<Extension>('GET', `/api/v1/extensions/${encodeURIComponent(identity)}`);
+    return this.request<Extension>('GET', `/api/v1/extensions/${encodeURIComponent(identity)}`);
   }
 
   /**
@@ -298,7 +309,7 @@ class Client {
    * @param settings - Key-value settings map
    */
   public async updateExtensionSettings(identity: string, settings: UpdateExtensionSettings): Promise<void> {
-    await this.doRequest('PUT', `/api/v1/extensions/${encodeURIComponent(identity)}/settings`, {
+    await this.request('PUT', `/api/v1/extensions/${encodeURIComponent(identity)}/settings`, {
       data: settings,
     });
   }
@@ -310,7 +321,7 @@ class Client {
    */
   public async switchExtension(identity: string, status: boolean): Promise<void> {
     const req: SwitchExtension = { status };
-    await this.doRequest('PUT', `/api/v1/extensions/${encodeURIComponent(identity)}/switch`, {
+    await this.request('PUT', `/api/v1/extensions/${encodeURIComponent(identity)}/switch`, {
       data: req,
     });
   }
@@ -320,7 +331,7 @@ class Client {
    * @param identity - Extension identity
    */
   public async deleteExtension(identity: string): Promise<void> {
-    await this.doRequest('DELETE', `/api/v1/extensions/${encodeURIComponent(identity)}`);
+    await this.request('DELETE', `/api/v1/extensions/${encodeURIComponent(identity)}`);
   }
 
   /**
@@ -329,7 +340,7 @@ class Client {
    * @returns Update check result containing newVersion (empty string if up-to-date)
    */
   public async updateCheckExtension(identity: string): Promise<UpdateCheckExtensionResp> {
-    return this.doRequest<UpdateCheckExtensionResp>(
+    return this.request<UpdateCheckExtensionResp>(
       'GET',
       `/api/v1/extensions/${encodeURIComponent(identity)}/update`,
     );
@@ -340,44 +351,22 @@ class Client {
    * @param identity - Extension identity
    */
   public async updateExtension(identity: string): Promise<void> {
-    await this.doRequest('POST', `/api/v1/extensions/${encodeURIComponent(identity)}/update`);
+    await this.request('POST', `/api/v1/extensions/${encodeURIComponent(identity)}/update`);
   }
 
   // ========== Private ==========
 
-  private async doRequest<T>(
+  /** Call any core API endpoint, including routes without a named SDK method. */
+  public async request<T>(
     method: string,
     path: string,
-    { query, data }: { query?: URLSearchParams; data?: object } = {},
+    { query, data }: { query?: URLSearchParams; data?: unknown } = {},
   ): Promise<T> {
-    let url = this.options.host + path;
-    if (query?.size) {
-      url += `?${query.toString()}`;
-    }
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-    if (this.options.token) {
-      headers['X-Api-Token'] = this.options.token;
-    }
-    try {
-      const resp = await fetch(url, {
-        method,
-        headers,
-        body: data ? JSON.stringify(data) : undefined,
-      });
-      if (resp.status !== 200) {
-        throw new ApiError(1000, await resp.text());
-      }
-      const result = (await resp.json()) as Result<T>;
-      if (result.code !== 0) {
-        throw new ApiError(result.code, result.msg);
-      }
-      return result.data;
-    } catch (error) {
-      if (error instanceof ApiError) throw error;
-      throw new ApiError(1000, (error as Error).message);
-    }
+    const search = query?.toString();
+    if (search) path += (path.includes('?') ? '&' : '?') + search;
+    const result = await this.transport({ method, path, data });
+    if (result.code !== 0) throw new ApiError(result.code, result.msg);
+    return result.data as T;
   }
 
   private parseFilterParams(
@@ -403,6 +392,31 @@ class Client {
     }
     return params;
   }
+}
+
+export function createHttpTransport({ host, token }: HttpOptions): RestTransport {
+  return async ({ method, path, data }) => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['X-Api-Token'] = token;
+    let response: Response;
+    let body: string;
+    try {
+      response = await fetch(host + path, { method, headers, body: JSON.stringify(data) });
+      body = await response.text();
+    } catch (error) {
+      throw new ApiError(1000, (error as Error).message);
+    }
+    let result: Result<unknown>;
+    try {
+      result = JSON.parse(body);
+    } catch {
+      throw new ApiError(1000, body || response.statusText);
+    }
+    if (!result || typeof result.code !== 'number' || (!response.ok && result.code === 0)) {
+      throw new ApiError(1000, response.statusText || 'Invalid API response');
+    }
+    return result;
+  };
 }
 
 export { ApiError, Client };
