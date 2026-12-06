@@ -1,7 +1,7 @@
 import '../index';
 import type { BlobOpener, Settings, WebviewPage } from '../index';
 
-async function storageAndBlob(): Promise<void> {
+export async function storageAndBlob(): Promise<void> {
   const settings: Settings = { text: 'test', number: 1, flag: true, empty: null };
   const token: string | null = gopeed.storage.get('token');
   await gopeed.storage.set('token', token ?? String(settings.text));
@@ -23,7 +23,7 @@ async function storageAndBlob(): Promise<void> {
   gopeed.runtime.blob.createObjectURL(new ReadableStream<Uint8Array>());
 }
 
-async function webview(): Promise<void> {
+export async function webview(): Promise<void> {
   if (!(await gopeed.runtime.webview.isAvailable())) return;
   const page: WebviewPage = gopeed.runtime.webview.open({ headless: true, userAgent: 'test' });
   try {

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync } from 'fs';
-import { dirname, resolve } from 'path';
-import * as readline from 'readline';
-import { fileURLToPath } from 'url';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import * as readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
@@ -46,7 +46,6 @@ const previews = choices.map((t) => `${t} (${current} → ${bumpVersion(current,
 
 // ANSI helpers
 const ESC = '\x1b';
-const up = `${ESC}[A`;
 const clear = `${ESC}[2K\r`;
 const cyan = (s) => `${ESC}[36m${s}${ESC}[0m`;
 const dim = (s) => `${ESC}[2m${s}${ESC}[0m`;

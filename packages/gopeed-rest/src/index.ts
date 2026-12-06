@@ -32,7 +32,7 @@ export interface RestRequest {
 
 export type RestTransport = (request: RestRequest) => Promise<Result<unknown>>;
 
-interface HttpOptions {
+export interface HttpOptions {
   host: string;
   token: string;
 }

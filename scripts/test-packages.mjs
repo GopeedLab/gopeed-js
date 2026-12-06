@@ -10,7 +10,6 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 
 import { verifyInstall } from '../tests/fixtures/mcp-client.mjs';
-
 import { verifyWebviewProxy } from '../tests/fixtures/webview-proxy.mjs';
 
 const { values } = parseArgs({
@@ -72,6 +71,7 @@ try {
     ]);
     const manifest = await pkg(join(dir, 'manifest.json'));
     assert.equal(manifest.name, folder);
+    assert.match(await readFile(join(dir, 'README.md'), 'utf8'), /pnpm test/);
     const project = await pkg(join(dir, 'package.json'));
     assert.equal(project.name, folder);
     project.pnpm = { overrides };
