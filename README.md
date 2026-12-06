@@ -79,7 +79,7 @@ gopeed.events.onResolve((ctx) => {
 npx skills add GopeedLab/gopeed-js
 ```
 
-Once installed, ask your agent to “Build a Gopeed extension that downloads the images on this album page” or “Add a Download with Gopeed button to my app.” With a connection to your Gopeed MCP endpoint, the agent can also install the extension and verify which files it resolves. [View the skill](skills/gopeed-dev/SKILL.md)
+Once installed, ask your agent to “Build a Gopeed extension that downloads the images on this album page” or “Add a Download with Gopeed button to my app.” To let the agent install and verify extensions, enable MCP in the Gopeed desktop app under **Settings → Advanced → API**, start the service, and add the configuration from **Setup guide** to your agent. [View the skill](skills/gopeed-dev/SKILL.md)
 
 ## Contributing
 

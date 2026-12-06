@@ -6,7 +6,17 @@ For new projects, run `pnpm create gopeed-ext album --template vanilla` for plai
 
 Adapt the generated Node test to the user's sample. Run `pnpm install` and `pnpm test`. The Rspack template builds before testing. Use `createTestHost({ extensionDir, binaryPath })` for a local CLI or `version` for a particular release. Assert filenames, relative paths and relevant bytes. A successful HTTP fallback can otherwise look like a passing resolver. For Blob downloads pass the original URL to `host.download()` so resolution and download share a process.
 
-When delivering to the user's connected Gopeed, discover its MCP tools. Call `install_extension` with one of:
+## Connect to Gopeed over MCP
+
+Use the target instance's existing MCP connection when available. To connect a desktop instance for the first time, open **Settings → Advanced → API**, enable **MCP** and apply the change. Start the service if stopped. In the MCP row, open **Setup guide**, choose the user's agent, and apply the generated connection configuration in that agent. For a web deployment, enable MCP in the Gopeed server configuration and use the address reachable from the agent.
+
+Gopeed serves Streamable HTTP at `/mcp`. A local endpoint is typically `http://127.0.0.1:9999/mcp`. If the instance has an API token, configure the MCP client's `Authorization: Bearer <API_TOKEN>` header using that instance's token.
+
+Discover the tools on that connection (`tools/list`). Look for `install_extension`, `get_extension` and `resolve_task`. If only task tools are listed, use a Gopeed build that includes the extension management tools and refresh the agent's tool list. Local CLI tests can run while the MCP connection is being set up.
+
+## Install and verify the extension
+
+Call `install_extension` with one source.
 
 - `{"path":"/absolute/path/gopeed-extension-album"}` for a host-visible folder containing the manifest and built entry.
 - `{"url":"https://example.org/team/extensions#album"}` for a Git repository containing loadable artifacts. A remote host needs a mount or a repository it can reach.

@@ -79,7 +79,7 @@ gopeed.events.onResolve((ctx) => {
 npx skills add GopeedLab/gopeed-js
 ```
 
-安装后，可以让助手“写一个下载这个相册图片的 Gopeed 扩展”，或“给我的应用加一个用 Gopeed 下载的按钮”。连接到 Gopeed 的 MCP 服务后，助手还可以安装扩展并验证解析结果。[查看 Skill](skills/gopeed-dev/SKILL.md)
+安装后，可以让助手“写一个下载这个相册图片的 Gopeed 扩展”，或“给我的应用加一个用 Gopeed 下载的按钮”。要让助手安装并验证扩展，在 Gopeed 桌面端的「设置 → 高级 → API」中启用 MCP 并启动服务，再打开「接入指南」，将对应配置添加到助手。[查看 Skill](skills/gopeed-dev/SKILL.md)
 
 ## 参与开发
 
