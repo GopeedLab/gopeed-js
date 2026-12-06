@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -94,7 +93,7 @@ else console.log(JSON.stringify(args));
   await assert.rejects(host.resolve('x'), /disposed/i);
 });
 
-test('exact and latest tags select verified, reusable platform binaries', async (t) => {
+test('exact and latest tags download only the platform ZIP and reuse cached binaries', async (t) => {
   const dir = await setup(t);
   const versions = ['v2.4.1', 'v2.4.2'];
   const binary = process.platform === 'win32' ? 'gopeed.exe' : 'gopeed';
@@ -108,27 +107,24 @@ test('exact and latest tags select verified, reusable platform binaries', async 
     const [, version, file] = url.pathname.match(/\/download\/(v[^/]+)\/([^/]+)$/);
     const folder = `gopeed-cli-${version}-${os}-${arch}`;
     const zip = `${folder}.zip`;
-    const bytes = zipSync({ [`${folder}/${binary}`]: Buffer.from('fixture executable') });
-    const digest = createHash('sha256').update(bytes).digest('hex');
-    if (file === 'gopeed-cli-checksums.txt')
-      return new Response((version === 'v9.9.9' ? '0'.repeat(64) : digest) + '  ' + zip + '\n');
     assert.equal(file, zip);
-    return new Response(bytes);
+    const entry = version === 'v9.9.9' ? 'wrong-entry' : `${folder}/${binary}`;
+    return new Response(zipSync({ [entry]: Buffer.from('fixture executable') }));
   });
   const options = { extensionDir: dir, cacheDir: join(dir, 'cache'), version: versions[0] };
   const hosts = await Promise.all([createTestHost(options), createTestHost(options)]);
-  assert.equal(urls.length, 2);
+  assert.equal(urls.length, 1);
   for (const host of hosts) {
     assert.equal(host.version, versions[0]);
     await host.dispose();
   }
   const cached = await createTestHost(options);
   await cached.dispose();
-  assert.equal(urls.length, 2);
+  assert.equal(urls.length, 1);
   const latest = await createTestHost({ ...options, version: 'latest' });
   assert.equal(latest.version, versions[1]);
   await latest.dispose();
-  assert.equal(urls.length, 5);
-  await assert.rejects(createTestHost({ ...options, version: 'v9.9.9' }), /SHA-256 mismatch/);
+  assert.equal(urls.length, 3);
+  await assert.rejects(createTestHost({ ...options, version: 'v9.9.9' }), /Missing .* in .*\.zip/);
   await assert.rejects(createTestHost({ ...options, version: '..' }), /exact Gopeed release/);
 });

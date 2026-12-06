@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { access, link, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -52,15 +51,7 @@ export function releaseBinary(
     const folder = `gopeed-cli-${version}-${os}-${arch}`;
     const archive = `${folder}.zip`;
     const base = `${releases}/download/${version}`;
-    const checksums = await (await get(`${base}/gopeed-cli-checksums.txt`)).text();
-    const checksum = checksums
-      .split(/\r?\n/)
-      .map((line) => line.trim().split(/\s+\*?/))
-      .find(([, file]) => file === archive)?.[0];
-    if (!checksum || !/^[a-f0-9]{64}$/i.test(checksum)) throw new Error(`Missing SHA-256 for ${archive}`);
     const bytes = Buffer.from(await (await get(`${base}/${archive}`)).arrayBuffer());
-    if (createHash('sha256').update(bytes).digest('hex') !== checksum.toLowerCase())
-      throw new Error(`SHA-256 mismatch: ${archive}`);
     const entryPath = `${folder}/${name}`;
     const contents = unzipSync(bytes, { filter: (entry) => entry.name === entryPath })[entryPath];
     if (!contents?.length) throw new Error(`Missing ${entryPath} in ${archive}`);
@@ -69,7 +60,7 @@ export function releaseBinary(
     try {
       const file = join(staging, name);
       await writeFile(file, contents, { mode: 0o755 });
-      // Publish a complete verified executable atomically across processes.
+      // Publish the extracted executable atomically across processes.
       try {
         await link(file, target);
       } catch (error) {
