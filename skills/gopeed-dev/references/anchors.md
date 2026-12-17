@@ -18,9 +18,10 @@ Put page integration in the manifest's `browser` object. Each item in `browser.a
         "id": "clip",
         "urls": ["https://example.org/watch/*"],
         "title": "Download video",
+        "style": "height: 32px; padding: 0 12px; border-radius: 8px; background-color: #00aeec; color: #fff; border: none; font-weight: 500;",
         "mounts": [
           { "selector": "#actions", "placement": "left" },
-          { "selector": ".legacy-toolbar", "placement": "beforeend" }
+          { "selector": ".legacy-toolbar", "placement": "beforeend", "showOn": "hover" }
         ]
       },
       {
@@ -40,6 +41,9 @@ Put page integration in the manifest's `browser` object. Each item in `browser.a
 
 - Go matches the page origin and path against enabled anchors without consulting resolver scripts. The browser handles selectors and placement. Read the full target from `ctx.req.url` at resolution time. See [browser integration](rest.md#browser-integration).
 - Give each action a stable `id` unique across the extension. `title` is plain button text. Omit it for the Gopeed icon alone. On hover or keyboard focus the browser localizes the provider sentence and inserts the extension's manifest title verbatim. Keep the provider name out of the action text.
+- Set `showIcon: false` alongside a non-blank `title` for a text-only button. The Gopeed icon is shown by default and whenever the title is blank. Provider tooltips are independent.
+- Use an optional `style` string for button CSS declarations. Supported properties include width, height, padding, gap, border, border-radius, solid background or background-color, color, font-size and font-weight. Use px for sizes. Omit it for Gopeed defaults. Selectors, positioning, external resources and !important are ignored.
+- Each mount defaults to `showOn: "always"`. Use `showOn: "hover"` with a selector to reveal the button on pointer hover or keyboard focus within the matched element or button. On devices without hover it stays visible. For lists, use `all: true` and a corner placement on each card. Visibility does not change fallback priority.
 - List one or more ordered positions in `mounts`. Each pairs a single CSS `selector` with its own `placement`, optional `offset` and `all`. Only the first rule with a visible, usable target wins. The browser rechecks priorities as the DOM changes. Keep the same ID and cookies declaration across layout variants. Use separate anchors for simultaneous actions. Use `>>>` to enter an open shadow root. The button and picker use their own closed shadow roots. Multiple providers can share a position.
 - Use `beforebegin`, `afterbegin`, `beforeend` or `afterend` (default) for normal layout. Use `left`, `right`, `top` or `bottom` to float outside a target. A corner such as `top-right` sits inside the element or on the viewport if the final rule omits `selector`. A viewport rule cannot use `all` or an anchor `source`. Optional `offset` uses pixel coordinates `x` and `y`.
 - For a list page set `urls` on the anchor, `all: true` on the card mount and e.g. `source: { closest: ".card", selector: "a", attribute: "href" }`. Read `href`, `src` or a `data-*` attribute. Page exclusions take precedence. On activation the browser sends the selected HTTP(S) link to Gopeed. Without `source` it uses the current page URL. The target must match an `onResolve` URL rule in the extension that owns the button. Test unsupported targets as well.

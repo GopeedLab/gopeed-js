@@ -24,11 +24,13 @@ export const browser: ExtensionBrowser = {
   anchors: [
     {
       id: 'video',
+      showIcon: false,
+      style: 'height: 32px; border-radius: 8px; background-color: #00aeec;',
       urls: ['https://example.org/watch/*'],
       title: 'Download video',
       cookies: true,
       mounts: [
-        { selector: '#actions', placement: 'left' },
+        { selector: '#actions', placement: 'left', showOn: 'hover' },
         { selector: '.legacy', placement: 'beforeend', offset: { x: 4, y: 0 } },
       ],
     },

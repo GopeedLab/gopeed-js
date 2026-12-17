@@ -384,6 +384,14 @@
 			},
 			"AnchorMount": {
 				"properties": {
+					"showOn": {
+						"type": "string",
+						"enum": [
+							"always",
+							"hover"
+						],
+						"description": "Defaults to always. Hover requires a selector and includes keyboard focus."
+					},
 					"selector": {
 						"type": "string",
 						"description": "CSS selector. Omit only on a final viewport corner fallback."
@@ -439,6 +447,14 @@
 					"title": {
 						"type": "string",
 						"description": "Plain text next to the Gopeed icon. Omit for an icon-only button."
+					},
+					"showIcon": {
+						"type": "boolean",
+						"description": "Defaults to true. A non-empty title is required to hide the icon."
+					},
+					"style": {
+						"type": "string",
+						"description": "Optional inline CSS declarations for the button. Layout and placement stay under mounts."
 					},
 					"cookies": {
 						"type": "boolean",
@@ -776,6 +792,14 @@
 					"title": {
 						"type": "string",
 						"description": "Plain text next to the Gopeed icon. Omit for an icon-only button."
+					},
+					"showIcon": {
+						"type": "boolean",
+						"description": "Defaults to true. A non-empty title is required to hide the icon."
+					},
+					"style": {
+						"type": "string",
+						"description": "Optional inline CSS declarations for the button. Layout and placement stay under mounts."
 					},
 					"cookies": {
 						"type": "boolean",

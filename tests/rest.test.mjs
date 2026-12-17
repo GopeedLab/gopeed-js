@@ -68,6 +68,10 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   assert.deepEqual(Object.keys(schemas.MatchedAnchor.properties).toSorted(), ['anchor', 'identity', 'title']);
   assert.equal(schemas.MatchedAnchor.properties.anchor.$ref, '#/components/schemas/AnchorButton');
   assert.equal(schemas.AnchorButton.properties.urls, undefined);
+  assert.equal(schemas.AnchorButton.properties.showIcon.type, 'boolean');
+  assert.equal(schemas.BrowserAnchor.properties.showIcon.type, 'boolean');
+  assert.equal(schemas.AnchorButton.properties.style.type, 'string');
+  assert.equal(schemas.BrowserAnchor.properties.style.type, 'string');
   assert.equal(schemas.AnchorButton.properties.excludeUrls, undefined);
   assert.equal(schemas.ExtensionScript.properties.anchors, undefined);
   assert.equal(schemas.Extension.properties.browser.$ref, '#/components/schemas/ExtensionBrowser');
@@ -77,6 +81,7 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   assert.equal(schemas.BrowserAnchor.properties.urls.type, 'array');
   assert.ok(schemas.BrowserAnchor.required.includes('mounts'));
   assert.equal(schemas.BrowserAnchor.properties.mounts.items.$ref, '#/components/schemas/AnchorMount');
+  assert.deepEqual(schemas.AnchorMount.properties.showOn.enum, ['always', 'hover']);
   assert.ok(schemas.AnchorMount.properties.placement.enum.includes('beforeend'));
   assert.equal(schemas.BrowserAnchor.properties.title.type, 'string');
   assert.equal(schemas.BrowserAnchor.properties.cookies.type, 'boolean');

@@ -814,6 +814,8 @@ export interface PreviewOutput {
 }
 
 export interface AnchorMount {
+  /** Defaults to always. Hover requires a selector and includes keyboard focus. */
+  showOn?: 'always' | 'hover';
   /** CSS selector. Omit only on a final viewport corner fallback. */
   selector?: string;
   /** Mount at every visible match of this rule. */
@@ -840,6 +842,10 @@ export interface AnchorButton {
   id: string;
   /** Plain text next to the Gopeed icon. Omit for an icon-only button. */
   title?: string;
+  /** Defaults to true. A non-empty title is required to hide the icon. */
+  showIcon?: boolean;
+  /** Optional inline CSS declarations for the button. Layout and placement stay under mounts. */
+  style?: string;
   /** Request applicable same-origin cookies for this button. Off by default. */
   cookies?: boolean;
   /** Ordered positions. Only the first rule with usable matches is active. */
