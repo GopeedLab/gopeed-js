@@ -43,7 +43,7 @@ else console.log(JSON.stringify(args));
   assert.equal(host.version, undefined);
   await assert.rejects(access(log), { code: 'ENOENT' });
   const args = await host.resolve('https://example.org', {
-    settings: { flag: false, x: 'two words' },
+    settings: { flag: false, x: 'two words', tracks: [0, 2], langs: ['en', 'zh,HK'] },
     labels: { a: 'b' },
   });
   assert.deepEqual(args, [
@@ -58,6 +58,10 @@ else console.log(JSON.stringify(args));
     'flag=false',
     '--setting',
     'x=two words',
+    '--setting',
+    'tracks=[0,2]',
+    '--setting',
+    'langs=["en","zh,HK"]',
     'https://example.org',
   ]);
   const rpc = { network: 'tcp', address: '127.0.0.1:7499', token: 'fixture' };

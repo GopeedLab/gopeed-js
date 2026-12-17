@@ -73,7 +73,7 @@ gopeed.events.onResolve((ctx) => {
 
 ## Companion Skill
 
-`gopeed-dev` is the Gopeed SDK’s companion skill for extension development and REST API integration.
+`gopeed-dev` is the Gopeed SDK’s companion skill for extension development and REST API integration. See [browser anchors and per-file options](skills/gopeed-dev/references/anchors.md) for a resolver that offers different actions on one page and shares a quality picker with the native app.
 
 ```sh
 npx skills add GopeedLab/gopeed-js

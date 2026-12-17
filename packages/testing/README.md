@@ -51,3 +51,5 @@ try {
 ```
 
 Set `webview: false` for tests that run without a WebView. To connect an existing service, pass `webview: { network, address, token }` when creating the host or calling an operation. The network can be `'tcp'` or `'unix'`.
+
+With a host supporting multi-select settings, pass arrays directly, for example `await host.resolve(url, { settings: { subs: ['zh', 'en'], tracks: [0, 2] } })`. Each array becomes one JSON-encoded `--setting` value.
