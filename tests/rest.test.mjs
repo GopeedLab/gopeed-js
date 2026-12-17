@@ -68,6 +68,8 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   assert.deepEqual(Object.keys(schemas.MatchedAnchor.properties).toSorted(), ['anchor', 'identity', 'title']);
   assert.equal(schemas.MatchedAnchor.properties.anchor.$ref, '#/components/schemas/AnchorButton');
   assert.equal(schemas.AnchorButton.properties.urls, undefined);
+  assert.equal(schemas.AnchorButton.properties.tooltip.type, 'string');
+  assert.equal(schemas.BrowserAnchor.properties.tooltip.type, 'string');
   assert.equal(schemas.AnchorButton.properties.showIcon.type, 'boolean');
   assert.equal(schemas.BrowserAnchor.properties.showIcon.type, 'boolean');
   assert.equal(schemas.AnchorButton.properties.style.type, 'string');

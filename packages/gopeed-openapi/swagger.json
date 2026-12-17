@@ -448,13 +448,17 @@
 						"type": "string",
 						"description": "Plain text next to the Gopeed icon. Omit for an icon-only button."
 					},
+					"tooltip": {
+						"type": "string",
+						"description": "Plain hover/focus hint. Blank or omitted uses the localized provider name."
+					},
 					"showIcon": {
 						"type": "boolean",
 						"description": "Defaults to true. A non-empty title is required to hide the icon."
 					},
 					"style": {
 						"type": "string",
-						"description": "Optional inline CSS declarations for the button. Layout and placement stay under mounts."
+						"description": "Button CSS declarations, including --icon-color and --icon-size. Layout and placement stay under mounts."
 					},
 					"cookies": {
 						"type": "boolean",
@@ -793,13 +797,17 @@
 						"type": "string",
 						"description": "Plain text next to the Gopeed icon. Omit for an icon-only button."
 					},
+					"tooltip": {
+						"type": "string",
+						"description": "Plain hover/focus hint. Blank or omitted uses the localized provider name."
+					},
 					"showIcon": {
 						"type": "boolean",
 						"description": "Defaults to true. A non-empty title is required to hide the icon."
 					},
 					"style": {
 						"type": "string",
-						"description": "Optional inline CSS declarations for the button. Layout and placement stay under mounts."
+						"description": "Button CSS declarations, including --icon-color and --icon-size. Layout and placement stay under mounts."
 					},
 					"cookies": {
 						"type": "boolean",

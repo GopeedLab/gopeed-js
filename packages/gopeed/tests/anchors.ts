@@ -24,6 +24,7 @@ export const browser: ExtensionBrowser = {
   anchors: [
     {
       id: 'video',
+      tooltip: 'Save this video',
       showIcon: false,
       style: 'height: 32px; border-radius: 8px; background-color: #00aeec;',
       urls: ['https://example.org/watch/*'],

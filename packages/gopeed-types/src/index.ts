@@ -842,9 +842,11 @@ export interface AnchorButton {
   id: string;
   /** Plain text next to the Gopeed icon. Omit for an icon-only button. */
   title?: string;
+  /** Plain hover/focus hint. Blank or omitted uses the localized provider name. */
+  tooltip?: string;
   /** Defaults to true. A non-empty title is required to hide the icon. */
   showIcon?: boolean;
-  /** Optional inline CSS declarations for the button. Layout and placement stay under mounts. */
+  /** Button CSS declarations, including --icon-color and --icon-size. Layout and placement stay under mounts. */
   style?: string;
   /** Request applicable same-origin cookies for this button. Off by default. */
   cookies?: boolean;
