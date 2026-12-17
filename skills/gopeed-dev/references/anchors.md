@@ -156,7 +156,6 @@ async function list(parentId) {
 
 Supply the site's `api.getRoot` and `api.list`. Directory names and file names are single path components. Each file may carry `options` and `onOptionsChange`. The host manages one preview for the tree and keeps a stable file index for each loaded entry. Editing a setting updates the file without loading the directory again. Check a folder to enumerate its subtree. Verify that siblings remain untouched and relative paths survive task creation.
 
-
 ## Verify both paths
 
 For the fixture, resolve a pasted link and expect one file. Trigger each button for the same URL and expect one or two files respectively. Install a second extension with the same button ID and overlapping URL patterns. Verify that each action runs its own extension, including when the other one could handle an unsupported URL. Show only the legacy toolbar, then add and remove the primary target. Verify one clip action moves between the two positions with the same ID. Check an icon-only button and cancellation without task creation. Apply 360p to both rows and override the second to 480p. Check that both static names stay unchanged and the saved requests carry the selected qualities. On hosts with the callback API, switch from 360p to audio only and back. Check the preview name, restoration of 360p, and omission of quality from the audio-only request. For client-side discovery and activation see [REST integration](rest.md#browser-integration).

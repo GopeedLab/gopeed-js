@@ -61,7 +61,6 @@ Use a local HTTP fixture to check the action the user will perform, the headers 
 
 [Draft #1804](https://github.com/GopeedLab/gopeed/pull/1804) shares one preview across all loaded directories. The host retains `loadFiles` callbacks. Carry the preview and directory identifiers for expansion. Use stable file indexes for `onOptionsChange` updates even when two directories contain a file at the same local position. Release both kinds of callbacks together. Check the target host's directory API before using this proposal.
 
-
 ## Multi-select preferences
 
 On hosts supporting [draft #1723](https://github.com/GopeedLab/gopeed/pull/1723), `updateExtensionSettings(identity, { settings: { subs: ['zh', 'en'], tracks: [0, 2] } })` updates only those persistent keys. Check each field's `multiple` and `options` before sending an array. Preserve number types, omit unrelated settings and use `[]` to clear optional selections. A single download uses `req.extension.options` and leaves persistent settings untouched.

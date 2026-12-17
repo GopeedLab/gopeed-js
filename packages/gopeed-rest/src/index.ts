@@ -1,5 +1,5 @@
 import type {
-  CreateResolve, PreviewInput, PreviewOutput,
+  CreateResolve,
   CreateTaskBatch,
   CreateTaskBatchResult,
   CreateTaskWithRequest,
@@ -12,6 +12,8 @@ import type {
   MirrorCandidates,
   MirrorRequest,
   PatchTask,
+  PreviewInput,
+  PreviewOutput,
   Protocol,
   ResolveResult,
   Result,
@@ -82,7 +84,8 @@ class Client {
 
   /** Resolve normally, or specify identity to use only one extension. */
   public async resolve(request: CreateResolve): Promise<ResolveResult> {
-    if (request.req.browser?.anchor && !request.req.extension?.identity) throw new TypeError('A browser anchor requires identity');
+    if (request.req.browser?.anchor && !request.req.extension?.identity)
+      throw new TypeError('A browser anchor requires identity');
     return this.request('POST', '/api/v1/resolve', { data: request });
   }
 

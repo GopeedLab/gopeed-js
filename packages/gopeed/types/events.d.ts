@@ -1,4 +1,15 @@
-import { DownloadSetting, DownloadValue, FileInfo, BtReqExtra, HttpMethod, HttpReqExtra, ReqExtra, Request, Resource, Task } from '@gopeed/types';
+import {
+  BtReqExtra,
+  DownloadSetting,
+  DownloadValue,
+  FileInfo,
+  HttpMethod,
+  HttpReqExtra,
+  ReqExtra,
+  Request,
+  Resource,
+  Task,
+} from '@gopeed/types';
 
 /** Request extra is read-only; use task.meta.req methods to modify it. */
 export type ReadonlyExtra<T> = T extends object ? { readonly [K in keyof T]: ReadonlyExtra<T[K]> } : T;
@@ -210,17 +221,16 @@ export interface Events {
   onDone: (handler: EventOnDone) => void;
 }
 
-
 export type OptionsChangeContext = {
-  name: string
-  options: DownloadSetting[]
-  values: Record<string, DownloadValue | null>
-}
+  name: string;
+  options: DownloadSetting[];
+  values: Record<string, DownloadValue | null>;
+};
 
-export type FilePreview = Partial<Pick<FileInfo, 'name' | 'options' | 'size' | 'thumbnail'>>
+export type FilePreview = Partial<Pick<FileInfo, 'name' | 'options' | 'size' | 'thumbnail'>>;
 
 export type ResolveFile = FileInfo & {
-  onOptionsChange?: (ctx: OptionsChangeContext) => FilePreview | Promise<FilePreview>
-}
+  onOptionsChange?: (ctx: OptionsChangeContext) => FilePreview | Promise<FilePreview>;
+};
 
-export type ResolveResource = Omit<Resource, 'files'> & { files: ResolveFile[] }
+export type ResolveResource = Omit<Resource, 'files'> & { files: ResolveFile[] };
