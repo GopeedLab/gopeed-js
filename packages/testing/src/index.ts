@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { access, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve as absolute, join } from 'node:path';
-import type { ResolveResult } from '@gopeed/types';
+import type { ResolveResult, SettingValue } from '@gopeed/types';
 import metadata from '../package.json';
 import { startWebviewRpc } from '../webview/server.cjs';
 import { latestVersion, releaseBinary } from './binary';
@@ -31,7 +31,7 @@ export interface RunOptions {
 }
 export interface RequestOptions extends RunOptions {
   labels?: Record<string, string>;
-  settings?: Record<string, string | number | boolean>;
+  settings?: Record<string, SettingValue>;
 }
 export interface DownloadOptions extends RequestOptions {
   outputDir?: string;
@@ -151,7 +151,9 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
       ['--label', opts.labels],
       ['--setting', opts.settings],
     ] as const) {
-      for (const [key, value] of Object.entries(values ?? {})) args.push(flag, `${key}=${value}`);
+      for (const [key, value] of Object.entries(values ?? {})) {
+        args.push(flag, `${key}=${Array.isArray(value) ? JSON.stringify(value) : value}`);
+      }
     }
     return args;
   }

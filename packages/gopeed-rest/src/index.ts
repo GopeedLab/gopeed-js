@@ -7,9 +7,13 @@ import type {
   DownloaderStoreConfig,
   Extension,
   InstallExtension,
+  MatchBrowserAnchors,
+  MatchedAnchor,
   MirrorCandidates,
   MirrorRequest,
   PatchTask,
+  PreviewInput,
+  PreviewOutput,
   Protocol,
   ResolveResult,
   Result,
@@ -51,6 +55,14 @@ class ApiError extends Error {
   }
 }
 
+function browserPagePath(value: string): string {
+  const url = new URL(value);
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new TypeError('Invalid browser URL');
+  }
+  return url.origin + url.pathname;
+}
+
 class Client {
   private transport: RestTransport;
 
@@ -70,19 +82,30 @@ class Client {
 
   // ========== Resolve ==========
 
-  /**
-   * Resolve the download request
-   * @param request - The request to create a new download task
-   * @returns
-   */
+  /** Resolve normally, or specify identity to use only one extension. */
   public async resolve(request: CreateResolve): Promise<ResolveResult> {
-    return this.request<ResolveResult>('POST', '/api/v1/resolve', {
-      data: request,
-    });
+    if (request.req.browser?.anchor && !request.req.extension?.identity)
+      throw new TypeError('A browser anchor requires identity');
+    return this.request('POST', '/api/v1/resolve', { data: request });
+  }
+
+  public updateResolveOptions(data: PreviewInput): Promise<PreviewOutput> {
+    return this.request('POST', '/api/v1/resolve/options', { data });
+  }
+
+  public releasePreview(id: string): Promise<void> {
+    return this.request('DELETE', '/api/v1/resolve/preview/' + encodeURIComponent(id));
   }
 
   public releaseResolve(id: string): Promise<void> {
     return this.request('DELETE', `/api/v1/resolve/${encodeURIComponent(id)}`);
+  }
+
+  /** Match enabled browser buttons using only the page origin and path. */
+  public async matchBrowserAnchors(request: MatchBrowserAnchors): Promise<MatchedAnchor[]> {
+    return this.request('POST', '/api/v1/extensions/anchors/match', {
+      data: { url: browserPagePath(request.url) },
+    });
   }
 
   public getTaskStatus(id: string): Promise<TaskRuntimeStatus> {

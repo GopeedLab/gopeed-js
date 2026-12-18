@@ -4,7 +4,34 @@ Start with the target URL, expected filenames and the event that owns the change
 
 For new projects, run `pnpm create gopeed-ext album --template vanilla` for plain scripts, or use `--template rspack` for TypeScript or bundled npm dependencies. Enter the generated `gopeed-extension-album` directory. Its manifest already names the project. Set the URL match rule and point the script entry at the built file. Keep the project directory when installing in development mode.
 
+For page buttons, the proposed `loadFiles`, `res.onOptionsChange` and `file.onOptionsChange` callbacks, or static per-file choices, use [browser anchors and download options](anchors.md). Ordinary CLI and MCP resolution exercise the pasted-URL branch. Test browser activation separately.
+
 Adapt the generated Node test to the user's sample. Run `pnpm install` and `pnpm test`. The Rspack template builds before testing. Use `createTestHost({ extensionDir, binaryPath })` for a local CLI or `version` for a particular release. Assert filenames, relative paths and relevant bytes. A successful HTTP fallback can otherwise look like a passing resolver. For Blob downloads pass the original URL to `host.download()` so resolution and download share a process.
+
+For generated audio or video, see [media conversion, subtitles and chapters](media.md). Test the actual output because a successful resolve only creates the Blob URL.
+
+## Persistent settings and per-download choices
+
+Check the target host for [multi-select support in draft #1723](https://github.com/GopeedLab/gopeed/pull/1723). A manifest setting and a file option use the same `type`, `options`, `multiple`, `required` and `value` fields. Use a boolean for a switch. For several languages or tracks, use a string or number with declared candidates and `multiple: true`.
+
+```json
+{
+  "settings": [
+    {
+      "name": "subs",
+      "title": "Subtitles",
+      "type": "string",
+      "multiple": true,
+      "value": ["zh", "en"],
+      "options": [{ "label": "中文", "value": "zh" }, { "label": "English", "value": "en" }]
+    }
+  ]
+}
+```
+
+Read `gopeed.settings.subs` as an array. To use it as a file default, filter it against that file’s available tracks and assign a new array to the corresponding file option. Only the effective choice for the current task belongs in `task.meta.req.extension.options.subs`. A download must leave saved preferences intact. See [download options](anchors.md).
+
+For a settings update, send distinct declared values as a JSON array, such as `{"settings":{"subs":["zh","en"],"tracks":[0,2]}}`. Keep numeric IDs numeric. An empty array clears an optional selection. A required selection needs at least one choice when saved. Omit unrelated keys. The testing package accepts arrays directly in `resolve(url, { settings })`. In the CLI, pass a JSON array as one argument, for example `--setting 'subs=["zh","en"]'`.
 
 ## Connect to Gopeed over MCP
 
@@ -22,3 +49,10 @@ Call `install_extension` with one source.
 - `{"url":"https://example.org/team/extensions#album"}` for a Git repository containing loadable artifacts. A remote host needs a mount or a repository it can reach.
 
 Use the returned identity with `get_extension` to verify the version and enabled state. Apply requested settings with `update_extension_settings` and enable the extension with `set_extension_enabled` when required. For a resolver, call `resolve_task` with `{"req":{"url":"<sample URL>"}}` on that same instance and compare the files with the user's expected result. For other events, exercise the relevant lifecycle on a test host. If installation is blocked, report the instance, missing tool or inaccessible source alongside the completed local checks. Publishing a private project or removing another installation requires its own authorization.
+
+## Download resolved files over MCP
+
+When a download is requested, call `resolve_task` first so matching extensions can run. Inspect its result before calling `create_task`.
+
+- With a nonempty `id`, pass it as `rid`. For a multi-file BitTorrent resource, put the selected original zero-based indexes from `res.files` in `opts.selectFiles`.
+- With an empty or absent ID, call `create_task` once per selected independent file with `{ req: file.req, opts: { name: file.name } }`. Preserve the full request, including `extra: null` and any labels. Two files with the same URL may rely on different labels in `onStart`. Rebuilding the request from its URL loses that distinction and skips resolution.

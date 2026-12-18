@@ -1,3 +1,4 @@
+import type { SettingValue } from '@gopeed/types';
 import { Events } from './types/events.js';
 
 export interface Info {
@@ -16,7 +17,7 @@ export interface Logger {
 }
 
 export type Settings = {
-  [key: string]: string | number | boolean | null | undefined;
+  [key: string]: SettingValue | null | undefined;
 };
 
 export interface Storage {
@@ -302,32 +303,103 @@ export interface RuntimeWebview {
   open(options?: WebviewOpenOptions): WebviewPage;
 }
 
+/** HTTP(S) request made by the host for one media input. */
 export interface MediaSource {
   url: string;
   headers?: HeadersInit;
 }
+
 export interface MediaInputs<T> {
   video: T;
   audio: T;
 }
+
 export type MergeSource = MediaSource | ReadableStream<Uint8Array>;
-export type MergeOptions = (
+
+/** Runs on first read. Pass the supplied signal to any work that opens a source. */
+export type MediaInputFactory<T> = (context: { signal: AbortSignal }) => T | Promise<T>;
+
+/** Ordered, non-overlapping chapter with integer millisecond offsets. */
+export interface MediaChapter {
+  startMs: number;
+  endMs: number;
+  title: string;
+}
+
+/** @inline */
+type FactoryInputs<T> = {
+  inputs: MediaInputFactory<T>;
+  video?: never;
+  audio?: never;
+  subtitle?: never;
+};
+
+/** @inline */
+type MergeTracks = (
   | (MediaInputs<MediaSource> & { inputs?: never })
-  | {
-      inputs: (context: {
-        signal: AbortSignal;
-      }) => MediaInputs<MergeSource> | Promise<MediaInputs<MergeSource>>;
-      video?: never;
-      audio?: never;
-    }
-) & { format?: 'mp4' | 'webm' | 'matroska' | 'mkv' | 'mpegts'; args?: string[]; signal?: AbortSignal };
+  | FactoryInputs<MediaInputs<MergeSource> & { subtitle?: never }>
+) & { subtitle?: never; withSubtitle?: false };
+
+/** @inline */
+type MergeWithSubtitle =
+  | (MediaInputs<MediaSource> & { subtitle: MediaSource; inputs?: never; withSubtitle?: boolean })
+  | (FactoryInputs<MediaInputs<MergeSource> & { subtitle: MergeSource }> & { withSubtitle: true });
+
+/**
+ * Merge video and audio without re-encoding. MP4 (default) and Matroska accept
+ * chapters and one SRT input. Direct HTTP subtitles are detected automatically.
+ * Set `withSubtitle: true` when the `inputs` factory returns a subtitle.
+ */
+export type MergeOptions = {
+  /** Host-approved output options only. */
+  args?: string[];
+  signal?: AbortSignal;
+} & (
+  | ((MergeTracks | MergeWithSubtitle) & {
+      format?: 'mp4' | 'matroska' | 'mkv';
+      chapters?: readonly MediaChapter[];
+    })
+  | (MergeTracks & { format?: 'mp4' | 'matroska' | 'mkv' | 'webm' | 'mpegts'; chapters?: never })
+);
+
+/** A video track, an audio track, or both, using codecs supported by the output container. */
+export type ConvertTracks<Video extends string, Audio extends string> =
+  | { video: { codec: Video }; audio?: { codec: Audio } }
+  | { video?: never; audio: { codec: Audio } };
+
+/** Keep at least one track. Omitted tracks are dropped. Use `copy` for a compatible source codec. */
+export type ConvertOutput =
+  | { format: 'mp3'; audio: { codec: 'mp3' }; video?: never }
+  | { format: 'm4a'; audio: { codec: 'copy' | 'aac' | 'alac' }; video?: never }
+  | ({ format: 'mp4' } & ConvertTracks<'copy' | 'h264', 'copy' | 'aac' | 'mp3' | 'alac'>)
+  | ({ format: 'webm' } & ConvertTracks<'copy' | 'vp8' | 'vp9', 'copy' | 'opus'>)
+  | ({ format: 'matroska' | 'mkv' } & ConvertTracks<
+      'copy' | 'h264' | 'vp8' | 'vp9',
+      'copy' | 'aac' | 'mp3' | 'opus' | 'alac'
+    >);
+
+export interface ConvertOptions {
+  /** Supply a direct HTTP request or open a fresh request or byte stream on demand. */
+  input: MediaSource | MediaInputFactory<MergeSource>;
+  output: ConvertOutput;
+  signal?: AbortSignal;
+}
+
+/** The host's embedded FFmpeg runtime. Each call returns a lazy, single-use byte stream. */
+export interface RuntimeFFmpeg {
+  readonly supportsInputFactory: boolean;
+  readonly supportsProducerProgress: boolean;
+  /** Check for true before passing an SRT subtitle to merge. */
+  readonly supportsSubtitleInput: boolean;
+  /** Check for true before passing chapter metadata to merge. */
+  readonly supportsChapters: boolean;
+  merge(options: MergeOptions): ReadableStream<Uint8Array>;
+  /** Convert a single input. Check `typeof ffmpeg.convert === 'function'` on older hosts. */
+  convert(options: ConvertOptions): ReadableStream<Uint8Array>;
+}
 
 export interface Runtime {
-  ffmpeg: {
-    readonly supportsInputFactory: boolean;
-    readonly supportsProducerProgress: boolean;
-    merge(options: MergeOptions): ReadableStream<Uint8Array>;
-  };
+  ffmpeg: RuntimeFFmpeg;
   /** Blob-backed transport capabilities. */
   blob: RuntimeBlob;
   /** WebView automation capabilities. */
