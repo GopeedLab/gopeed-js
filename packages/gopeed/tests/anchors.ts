@@ -92,11 +92,22 @@ gopeed.events.onResolve((ctx) => {
     name: id === 'album' ? 'Album' : '',
     size: 0,
     range: false,
-    options: [quality],
+    options: [quality, { name: 'danmaku', title: 'Danmaku', type: 'boolean', value: false }],
+    async onOptionsChange({ req, res, options }) {
+      return {
+        files: options.danmaku
+          ? [...res.files, { key: 'dm', name: 'chat.xml', req, path: '', size: 0 }]
+          : res.files,
+      };
+    },
     files: [
       {
         name: 'clip.480p.mp4',
-        onOptionsChange: ({ name, values }) => ({ name: values.audio ? 'clip.m4a' : name }),
+        onOptionsChange: ({ file, options }) => ({
+          name: options.audio ? 'clip.m4a' : file.name,
+          size: 1200,
+          sizeEstimated: true,
+        }),
         size: 0,
         path: '',
         thumbnail: 'https://example.org/1.jpg',

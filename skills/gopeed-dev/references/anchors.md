@@ -42,7 +42,7 @@ Put page integration in the manifest's `browser` object. Each item in `browser.a
 - Go matches the page origin and path against enabled anchors without consulting resolver scripts. The browser handles selectors and placement. Read the full target from `ctx.req.url` at resolution time. See [browser integration](rest.md#browser-integration).
 - Give each action a stable `id` unique across the extension. `title` is plain button text. Omit it for the Gopeed icon alone. On hover or keyboard focus the browser localizes the provider sentence and inserts the extension's manifest title verbatim. Keep the provider name out of the action text.
 - Set `showIcon: false` alongside a non-blank `title` for a text-only button. The Gopeed icon is shown by default and whenever the title is blank. Use optional `tooltip` for plain hover and focus text. Blank or omitted restores the localized provider hint.
-- Use an optional `style` string for button CSS declarations. Supported properties include width, height, padding, gap, border, border-radius, solid background or background-color, color, font-size and font-weight. Use px for sizes. Set `--icon-color: currentColor` to follow text or use a color such as `#fff` for a monochrome logo. Omit it for the original logo. Set `--icon-size` to 12–64px. Omit it for Gopeed defaults. Selectors, positioning, external resources and !important are ignored.
+- Use an optional `style` string for button CSS declarations. Use `box-shadow: none` for flat toolbars and `--hover-color` for hover and focus text color. Supported properties include width, height, padding, gap, border, border-radius, solid background or background-color, color, font-size and font-weight. Use px for sizes. Set `--icon-color: currentColor` to follow text or use a color such as `#fff` for a monochrome logo. Omit it for the original logo. Set `--icon-size` to 12–64px. Omit it for Gopeed defaults. Selectors, positioning, external resources and !important are ignored.
 - Each mount defaults to `showOn: "always"`. Use `showOn: "hover"` with a selector to reveal the button on pointer hover or keyboard focus within the matched element or button. On devices without hover it stays visible. For lists, use `all: true` and a corner placement on each card. Visibility does not change fallback priority.
 - List one or more ordered positions in `mounts`. Each pairs a single CSS `selector` with its own `placement`, optional `offset` and `all`. Only the first rule with a visible, usable target wins. The browser rechecks priorities as the DOM changes. Keep the same ID and cookies declaration across layout variants. Use separate anchors for simultaneous actions. Use `>>>` to enter an open shadow root. The button and picker use their own closed shadow roots. Multiple providers can share a position.
 - Use `beforebegin`, `afterbegin`, `beforeend` or `afterend` (default) for normal layout. Use `left`, `right`, `top` or `bottom` to float outside a target. A corner such as `top-right` sits inside the element or on the viewport if the final rule omits `selector`. A viewport rule cannot use `all` or an anchor `source`. Optional `offset` uses pixel coordinates `x` and `y`.
@@ -100,6 +100,22 @@ Each selectable file has an independent `req`. Put batch preferences in `res.opt
 
 Use a boolean for an inline switch, a single candidate list for a select menu, and `multiple: true` with string or number candidates for a multi-select dropdown. The picker keeps common controls beside each file and groups overflow under a count button. A field inside that menu still participates in validation and submission. A multi-select value is a homogeneous array. The entire batch selection must be available on a file for that file to follow it. A file can use [saved settings](extension.md#persistent-settings-and-per-download-choices) as defaults. Test a manual change on one file and verify that saved settings and other tasks stay unchanged.
 
+## Preview changes to a resource
+
+Use `res.options` for global controls. The initial tree comes from `onResolve`. On a global edit Gopeed calls `res.onOptionsChange({ req, res, options })` once with the resolve request, current resource and values keyed by name. A matching field on a file receives a compatible batch value unless overridden. A global-only field stays in the preview. No per-file callback is invoked automatically during a resource callback.
+
+```js
+ctx.res = {
+  files: [video],
+  options: [{ name: 'danmaku', title: '下载弹幕', type: 'boolean', value: false }],
+  onOptionsChange({ options }) {
+    return { files: options.danmaku ? [video, chatXml] : [video] };
+  },
+};
+```
+
+Give each file a stable, unique `key` when its path or name may change. Omit `files` to retain the current tree. Supply a complete, non-empty array to add, move or remove files. New rows start checked. Define each file's own request. Keep Blob preparation in `onStart` when the URL can be regenerated there. For bitrate-derived byte estimates set `sizeEstimated: true` with `size`, or use zero if unknown.
+
 ## Preview changes to a file
 
 [Draft #1723](https://github.com/GopeedLab/gopeed/blob/codex/extension-download-options-rfc/_docs/extension-download-options.md#文件选项回调) defines an optional `file.onOptionsChange` in the object returned by `onResolve`. Check that the target SDK and host implement the callback protocol before using this example. Keep static settings when they suffice. No additional manifest event is needed.
@@ -117,7 +133,7 @@ function lesson(part, req, quality) {
       { name: 'audioOnly', title: 'Audio only', type: 'boolean', value: false },
       { ...quality, value: 480 },
     ],
-    onOptionsChange({ name, options, values }) {
+    onOptionsChange({ file: { name, options }, options: values }) {
       const base = name.replace(/\.mp4$/, '');
       if (values.audioOnly) {
         return { name: `${base}.m4a`, options: options.filter((o) => o.name === 'audioOnly') };
@@ -128,7 +144,7 @@ function lesson(part, req, quality) {
 }
 ```
 
-- The host runs the callback for the initial preview and for later edits affecting this file. Each call receives the original `name`, fresh copies of all original `options` with their current values, and `values` keyed by setting name. Capture the actual tracks in the resolver closure when the site's quality identifiers differ from resolutions.
+- The host runs the callback for the initial preview and for later edits affecting this file. Read `file.name`, `file.options` (declarations), `req` (file request), and `options` (values by name). Capture the actual tracks in the resolver closure when the site's quality identifiers differ from resolutions.
 - Return only the changed `name`, `options`, `size` or `thumbnail`. Returning `options` replaces the entire visible list. Omitting it restores the full input for that edit. The host keeps hidden edits for a later switch back. Return values for the current row only. Keep requests and paths outside the callback.
 - Only visible, valid values go into the final `req.extension.options`. Keep `false` and `0`. Set `opts.name` from the confirmed preview, preserving manual renames. `onStart` reads the saved choices after the preview is gone. Assigning to `task.meta.opts.name` there changes a copy.
 

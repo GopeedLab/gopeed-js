@@ -4,7 +4,7 @@ Start with the target URL, expected filenames and the event that owns the change
 
 For new projects, run `pnpm create gopeed-ext album --template vanilla` for plain scripts, or use `--template rspack` for TypeScript or bundled npm dependencies. Enter the generated `gopeed-extension-album` directory. Its manifest already names the project. Set the URL match rule and point the script entry at the built file. Keep the project directory when installing in development mode.
 
-For page buttons, the proposed `loadFiles` and `file.onOptionsChange` callbacks, or static per-file choices, use [browser anchors and download options](anchors.md). Ordinary CLI and MCP resolution exercise the pasted-URL branch. Test browser activation separately.
+For page buttons, the proposed `loadFiles`, `res.onOptionsChange` and `file.onOptionsChange` callbacks, or static per-file choices, use [browser anchors and download options](anchors.md). Ordinary CLI and MCP resolution exercise the pasted-URL branch. Test browser activation separately.
 
 Adapt the generated Node test to the user's sample. Run `pnpm install` and `pnpm test`. The Rspack template builds before testing. Use `createTestHost({ extensionDir, binaryPath })` for a local CLI or `version` for a particular release. Assert filenames, relative paths and relevant bytes. A successful HTTP fallback can otherwise look like a passing resolver. For Blob downloads pass the original URL to `host.download()` so resolution and download share a process.
 

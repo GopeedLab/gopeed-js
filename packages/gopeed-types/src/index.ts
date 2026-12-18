@@ -218,6 +218,10 @@ export interface Request {
  * }
  */
 export interface FileInfo {
+  /** Stable identity across resource replacements. Defaults to path + name. */
+  key?: string;
+  /** Show an approximate byte count. Never use it as an exact transfer length. */
+  sizeEstimated?: boolean;
   /** Available choices and defaults for this file. Requires an independent req. */
   options?: DownloadSetting[];
   /** Optional HTTPS URL or base64 data URL for JPEG, PNG or WebP. No per-image or aggregate byte limit. Prefer URLs or omit covers for large lists. */
@@ -248,7 +252,7 @@ export interface FileInfo {
  * Resource info resolved from a request, can contain multiple files
  */
 export interface Resource {
-  /** Batch preferences for checked files with compatible fields. */
+  /** Preview-only global fields and batch preferences for compatible file fields. */
   options?: DownloadSetting[];
   /**
    * When name is not blank, it means that the resource is a folder resource, and the name is the folder name
@@ -803,10 +807,15 @@ export interface PreviewInput {
 }
 
 export interface PreviewOutput {
+  /** A global edit may replace the resource, including its requests. */
+  res?: Resource;
+  /** Indexed by new row. -1 means the file is new. */
+  previousIndexes?: number[];
   files: {
     index: number;
     name: string;
     size: number;
+    sizeEstimated?: boolean;
     thumbnail?: string;
     options: DownloadSetting[];
     error?: string;

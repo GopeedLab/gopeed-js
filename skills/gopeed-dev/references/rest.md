@@ -52,7 +52,8 @@ Keep credentials and the original requests in the browser background. Give the p
 Use `client.updateResolveOptions(input)` and `client.releasePreview(previewId)` with the [preview endpoints](https://github.com/GopeedLab/gopeed/blob/codex/extension-download-options-rfc/_docs/extension-download-options.md#预览更新协议) only on hosts that support them. Static results need no callback round trip. The temporary `previewId` is independent of a task creation `rid`. Keep it with the current connection and picker.
 
 - For edits, send `POST /api/v1/resolve/options` with `{ previewId, batch, files: [{ index, overrides }] }`. Send the current batch and per-row overrides together for affected rows. Functions stay in Gopeed.
-- Match `data.files` to stable indexes. Apply only current responses. Use the returned `name`, `options`, `size` and optional `thumbnail`. Preserve hidden drafts independently. Block submission while a selected row has a pending change or error.
+- On a batch edit send all row overrides. If `data.res` is present, replace the tree and its requests. Transfer checks and overrides with `data.previousIndexes[newIndex]` (`-1` for new rows). Never forward requests to page scripts.
+- Otherwise match `data.files` to stable indexes. Apply only current responses. Use the returned `name`, `options`, `size` and optional `thumbnail`. Preserve hidden drafts independently. Block submission while a selected row has a pending change or error.
 - Call `DELETE /api/v1/resolve/preview/{previewId}` on close or after creation. If the preview expired, resolve again.
 
 Use a local HTTP fixture to check the action the user will perform, the headers and request body, the visible response, and an authentication or business error. Exercise the same action against the target instance when available and authorized.

@@ -222,15 +222,30 @@ export interface Events {
 }
 
 export type OptionsChangeContext = {
-  name: string;
-  options: DownloadSetting[];
-  values: Record<string, DownloadValue | null>;
+  req: Request;
+  file: FileInfo & { options: DownloadSetting[] };
+  options: Record<string, DownloadValue | null>;
 };
 
-export type FilePreview = Partial<Pick<FileInfo, 'name' | 'options' | 'size' | 'thumbnail'>>;
+export type ResourceOptionsChangeContext = {
+  /** Snapshot of the original resolve request. */
+  req: Request;
+  res: Resource;
+  options: Record<string, DownloadValue | null>;
+};
+
+export type FilePreview = Partial<
+  Pick<FileInfo, 'name' | 'options' | 'size' | 'sizeEstimated' | 'thumbnail'>
+>;
 
 export type ResolveFile = FileInfo & {
   onOptionsChange?: (ctx: OptionsChangeContext) => FilePreview | Promise<FilePreview>;
 };
 
-export type ResolveResource = Omit<Resource, 'files'> & { files: ResolveFile[] };
+export type ResourcePreview = Partial<Omit<Resource, 'files' | 'size'>> & { files?: ResolveFile[] };
+
+export type ResolveResource = Omit<Resource, 'files'> & {
+  files: ResolveFile[];
+  /** Called once for a global edit. Return the complete new file list when changing membership. */
+  onOptionsChange?: (ctx: ResourceOptionsChangeContext) => ResourcePreview | Promise<ResourcePreview>;
+};

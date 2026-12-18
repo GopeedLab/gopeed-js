@@ -1187,134 +1187,6 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"PreviewOutput": {
-				"properties": {
-					"files": {
-						"items": {
-							"properties": {
-								"error": {
-									"type": "string"
-								},
-								"options": {
-									"items": {
-										"$ref": "#/components/schemas/DownloadSetting"
-									},
-									"type": "array"
-								},
-								"thumbnail": {
-									"type": "string"
-								},
-								"size": {
-									"type": "number",
-									"format": "double"
-								},
-								"name": {
-									"type": "string"
-								},
-								"index": {
-									"type": "number",
-									"format": "double"
-								}
-							},
-							"required": [
-								"options",
-								"size",
-								"name",
-								"index"
-							],
-							"type": "object"
-						},
-						"type": "array"
-					}
-				},
-				"required": [
-					"files"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"Result_PreviewOutput_": {
-				"description": "REST API result",
-				"properties": {
-					"code": {
-						"type": "number",
-						"format": "double",
-						"description": "The response code, `0` means success, other values means error."
-					},
-					"msg": {
-						"type": "string",
-						"description": "The response message, if `code` != `0`, this field will contain error message."
-					},
-					"data": {
-						"$ref": "#/components/schemas/PreviewOutput",
-						"description": "The response data, if `code` == `0`, this field will contain response data."
-					}
-				},
-				"required": [
-					"code",
-					"msg",
-					"data"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"DownloadValue": {
-				"$ref": "#/components/schemas/SettingValue"
-			},
-			"PreviewInput": {
-				"properties": {
-					"previewId": {
-						"type": "string"
-					},
-					"batch": {
-						"properties": {},
-						"additionalProperties": {
-							"allOf": [
-								{
-									"$ref": "#/components/schemas/DownloadValue"
-								}
-							],
-							"nullable": true
-						},
-						"type": "object"
-					},
-					"files": {
-						"items": {
-							"properties": {
-								"overrides": {
-									"properties": {},
-									"additionalProperties": {
-										"allOf": [
-											{
-												"$ref": "#/components/schemas/DownloadValue"
-											}
-										],
-										"nullable": true
-									},
-									"type": "object"
-								},
-								"index": {
-									"type": "number",
-									"format": "double"
-								}
-							},
-							"required": [
-								"overrides",
-								"index"
-							],
-							"type": "object"
-						},
-						"type": "array"
-					}
-				},
-				"required": [
-					"previewId",
-					"batch",
-					"files"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
 			"AnchorRef": {
 				"properties": {
 					"id": {
@@ -1327,6 +1199,9 @@
 				],
 				"type": "object",
 				"additionalProperties": false
+			},
+			"DownloadValue": {
+				"$ref": "#/components/schemas/SettingValue"
 			},
 			"RequestExtension": {
 				"properties": {
@@ -1538,6 +1413,14 @@
 			"FileInfo": {
 				"description": "File info",
 				"properties": {
+					"key": {
+						"type": "string",
+						"description": "Stable identity across resource replacements. Defaults to path + name."
+					},
+					"sizeEstimated": {
+						"type": "boolean",
+						"description": "Show an approximate byte count. Never use it as an exact transfer length."
+					},
 					"options": {
 						"items": {
 							"$ref": "#/components/schemas/DownloadSetting"
@@ -1592,7 +1475,7 @@
 							"$ref": "#/components/schemas/DownloadSetting"
 						},
 						"type": "array",
-						"description": "Batch preferences for checked files with compatible fields."
+						"description": "Preview-only global fields and batch preferences for compatible file fields."
 					},
 					"name": {
 						"type": "string",
@@ -1622,6 +1505,146 @@
 					"name",
 					"size",
 					"range",
+					"files"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"PreviewOutput": {
+				"properties": {
+					"res": {
+						"$ref": "#/components/schemas/Resource",
+						"description": "A global edit may replace the resource, including its requests."
+					},
+					"previousIndexes": {
+						"items": {
+							"type": "number",
+							"format": "double"
+						},
+						"type": "array",
+						"description": "Indexed by new row. -1 means the file is new."
+					},
+					"files": {
+						"items": {
+							"properties": {
+								"error": {
+									"type": "string"
+								},
+								"options": {
+									"items": {
+										"$ref": "#/components/schemas/DownloadSetting"
+									},
+									"type": "array"
+								},
+								"thumbnail": {
+									"type": "string"
+								},
+								"sizeEstimated": {
+									"type": "boolean"
+								},
+								"size": {
+									"type": "number",
+									"format": "double"
+								},
+								"name": {
+									"type": "string"
+								},
+								"index": {
+									"type": "number",
+									"format": "double"
+								}
+							},
+							"required": [
+								"options",
+								"size",
+								"name",
+								"index"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"files"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Result_PreviewOutput_": {
+				"description": "REST API result",
+				"properties": {
+					"code": {
+						"type": "number",
+						"format": "double",
+						"description": "The response code, `0` means success, other values means error."
+					},
+					"msg": {
+						"type": "string",
+						"description": "The response message, if `code` != `0`, this field will contain error message."
+					},
+					"data": {
+						"$ref": "#/components/schemas/PreviewOutput",
+						"description": "The response data, if `code` == `0`, this field will contain response data."
+					}
+				},
+				"required": [
+					"code",
+					"msg",
+					"data"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"PreviewInput": {
+				"properties": {
+					"previewId": {
+						"type": "string"
+					},
+					"batch": {
+						"properties": {},
+						"additionalProperties": {
+							"allOf": [
+								{
+									"$ref": "#/components/schemas/DownloadValue"
+								}
+							],
+							"nullable": true
+						},
+						"type": "object"
+					},
+					"files": {
+						"items": {
+							"properties": {
+								"overrides": {
+									"properties": {},
+									"additionalProperties": {
+										"allOf": [
+											{
+												"$ref": "#/components/schemas/DownloadValue"
+											}
+										],
+										"nullable": true
+									},
+									"type": "object"
+								},
+								"index": {
+									"type": "number",
+									"format": "double"
+								}
+							},
+							"required": [
+								"overrides",
+								"index"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"previewId",
+					"batch",
 					"files"
 				],
 				"type": "object",
