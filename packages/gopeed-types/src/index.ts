@@ -275,6 +275,9 @@ export interface Resource {
 
 export interface ResolveResult {
   previewId?: string;
+  /** Provider of resource options, for grouping controls across resolved links. */
+  extensionIdentity?: string;
+  extensionTitle?: string;
   suggestedDownloadDir?: string;
   /** Pass a nonempty ID as rid. For an empty ID, use each selected file's complete req. */
   id: string;

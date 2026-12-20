@@ -1655,6 +1655,13 @@
 					"previewId": {
 						"type": "string"
 					},
+					"extensionIdentity": {
+						"type": "string",
+						"description": "Provider of resource options, for grouping controls across resolved links."
+					},
+					"extensionTitle": {
+						"type": "string"
+					},
 					"suggestedDownloadDir": {
 						"type": "string"
 					},
