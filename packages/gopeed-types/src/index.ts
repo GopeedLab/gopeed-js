@@ -848,7 +848,7 @@ export interface AnchorMount {
   offset?: { x: number; y: number };
 }
 
-/** The button data returned by Go after page matching. */
+/** Browser button configuration declared in an extension manifest. */
 export interface AnchorButton {
   /** Unique in this extension’s browser.anchors. Available to the resolver as ctx.req.browser?.anchor?.id. */
   id: string;
