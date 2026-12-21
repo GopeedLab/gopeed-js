@@ -6,8 +6,6 @@ import type {
   ExtensionBrowser,
   ExtensionScript,
   ExtensionSetting,
-  MatchBrowserAnchors,
-  MatchedAnchor,
   UpdateExtensionSettings,
 } from '@gopeed/types';
 
@@ -44,15 +42,6 @@ export const browser: ExtensionBrowser = {
     { id: 'album', urls: ['https://example.org/album/*'], mounts: [{ placement: 'bottom-right' }] },
   ],
 };
-
-export const page: MatchBrowserAnchors = { url: 'https://example.org/watch/1' };
-export function checkMatch(extension: MatchedAnchor) {
-  // @ts-expect-error Matching never exposes the extension's settings.
-  void extension.settings;
-  // @ts-expect-error URL patterns stay on the selected server.
-  void extension.anchor.urls;
-  return extension.anchor.mounts;
-}
 
 export const request: CreateResolve = {
   req: {

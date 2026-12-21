@@ -1,8 +1,6 @@
 import type {
   Extension,
   InstallExtension,
-  MatchBrowserAnchors,
-  MatchedAnchor,
   Result,
   SwitchExtension,
   UpdateCheckExtensionResp,
@@ -31,13 +29,6 @@ export class ExtensionController extends Controller {
   @Get()
   public async getExtensions(): Promise<Result<Extension[]>> {
     return null as unknown as Result<Extension[]>;
-  }
-
-  /** Match enabled browser buttons by page origin and path without executing scripts. */
-  @Security('X-Api-Token')
-  @Post('anchors/match')
-  public async matchBrowserAnchors(@Body() req: MatchBrowserAnchors): Promise<Result<MatchedAnchor[]>> {
-    return null as unknown as Result<MatchedAnchor[]>;
   }
 
   /**

@@ -35,9 +35,7 @@ For raw HTTP, the default base is `http://127.0.0.1:9999`. Send the instance's t
 
 ## Browser integration
 
-Use `client.matchBrowserAnchors({ url })` (`POST /api/v1/extensions/anchors/match`) to find [browser buttons](anchors.md) for an eligible top-level page. Skip disabled and excluded sites first. The selected Gopeed service receives the origin and full path before a click, including in remote mode. Paths may contain private information. The SDK strips query strings and fragments. Reserve `client.getExtensions()` for management.
-
-Go evaluates `browser.anchors[].urls` and `excludeUrls` without loading scripts. The result is a flat `MatchedAnchor[]`, one entry per button. `identity` and `title` describe its provider, and `anchor` contains its ID, mounts and optional title, source and Cookie declaration. Cache only on the same connection and page path. A missing API or an empty result means no buttons.
+Use `client.getExtensions()` to read installed extensions. Match enabled `browser.anchors` URL rules locally. Cache only the provider metadata and button declarations per service. Never cache settings or credentials. On click, reconnect, refresh the list and check the current page before reading cookies or resolving.
 
 On activation, refresh the page match and verify the provider, action and live tab before accessing credentials. For a `source` link, reread the target from the DOM. Call `client.resolve({ req: { url, extension: { identity, fallback: false }, browser: { anchor: { id: anchor.id } }, extra: { header } } })` (`POST /api/v1/resolve`). Send the full target including its query parameters. The page address is only used for matching.
 

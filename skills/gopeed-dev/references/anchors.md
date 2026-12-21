@@ -39,7 +39,7 @@ Put page integration in the manifest's `browser` object. Each item in `browser.a
 }
 ```
 
-- Go matches the page origin and path against enabled anchors without consulting resolver scripts. The browser handles selectors and placement. Read the full target from `ctx.req.url` at resolution time. See [browser integration](rest.md#browser-integration).
+- The browser matches the page origin and path against enabled anchors without consulting resolver scripts. The browser handles selectors and placement. Read the full target from `ctx.req.url` at resolution time. See [browser integration](rest.md#browser-integration).
 - Give each action a stable `id` unique across the extension. `title` is plain button text. Omit it for the Gopeed icon alone. On hover or keyboard focus the browser localizes the provider sentence and inserts the extension's manifest title verbatim. Keep the provider name out of the action text.
 - Set `showIcon: false` alongside a non-blank `title` for a text-only button. The Gopeed icon is shown by default and whenever the title is blank. Use optional `tooltip` for plain hover and focus text. Blank or omitted restores the localized provider hint.
 - Use an optional `style` string for button CSS declarations. Use `box-shadow: none` for flat toolbars and `--hover-color` for hover and focus text color. Supported properties include width, height, padding, gap, border, border-radius, solid background or background-color, color, font-size and font-weight. Use px for sizes. Set `--icon-color: currentColor` to follow text or use a color such as `#fff` for a monochrome logo. Omit it for the original logo. Set `--icon-size` to 12–64px. Omit it for Gopeed defaults. Selectors, positioning, external resources and !important are ignored.

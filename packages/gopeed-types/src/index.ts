@@ -890,18 +890,6 @@ export interface ExtensionBrowser {
   anchors?: BrowserAnchor[];
 }
 
-export interface MatchBrowserAnchors {
-  /** HTTP(S) page URL. The SDK sends only origin and path. */
-  url: string;
-}
-
-/** One matching button. Identity and title describe the button provider. */
-export interface MatchedAnchor {
-  identity: string;
-  title: string;
-  anchor: AnchorButton;
-}
-
 /**
  * Extension script match rules
  */

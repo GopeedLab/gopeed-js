@@ -32,7 +32,6 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   assert.deepEqual(await client.createTaskBatch(body), { taskIds: ['1', '2'], parentId: 'g' });
   const preferences = { settings: { subs: ['zh', 'en'], tracks: [0, 2], empty: [] } };
   await client.getExtensions();
-  await client.matchBrowserAnchors({ url: 'https://example.org/watch?p=1' });
   await client.updateExtensionSettings('example', preferences);
   await client.releaseResolve('r');
   await client.getTaskStatus('1');
@@ -44,7 +43,6 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   assert.deepEqual(received, [
     ['POST', '/api/v1/tasks/batch', body],
     ['GET', '/api/v1/extensions', null],
-    ['POST', '/api/v1/extensions/anchors/match', { url: 'https://example.org/watch' }],
     ['PUT', '/api/v1/extensions/example/settings', preferences],
     ['DELETE', '/api/v1/resolve/r', null],
     ['GET', '/api/v1/tasks/1/status', null],
@@ -60,21 +58,11 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   const operations = Object.entries(spec.paths).flatMap(([path, obj]) =>
     Object.keys(obj).map((method) => method.toUpperCase() + ' ' + path),
   );
-  assert.equal(operations.length, 32);
-  assert.deepEqual(spec.paths['/api/v1/extensions/anchors/match'].post.tags, ['Extensions']);
+  assert.equal(operations.length, 31);
   const schemas = spec.components.schemas;
-  assert.deepEqual(schemas.MatchBrowserAnchors.required, ['url']);
-  assert.deepEqual(Object.keys(schemas.MatchBrowserAnchors.properties), ['url']);
-  assert.deepEqual(Object.keys(schemas.MatchedAnchor.properties).toSorted(), ['anchor', 'identity', 'title']);
-  assert.equal(schemas.MatchedAnchor.properties.anchor.$ref, '#/components/schemas/AnchorButton');
-  assert.equal(schemas.AnchorButton.properties.urls, undefined);
-  assert.equal(schemas.AnchorButton.properties.tooltip.type, 'string');
   assert.equal(schemas.BrowserAnchor.properties.tooltip.type, 'string');
-  assert.equal(schemas.AnchorButton.properties.showIcon.type, 'boolean');
   assert.equal(schemas.BrowserAnchor.properties.showIcon.type, 'boolean');
-  assert.equal(schemas.AnchorButton.properties.style.type, 'string');
   assert.equal(schemas.BrowserAnchor.properties.style.type, 'string');
-  assert.equal(schemas.AnchorButton.properties.excludeUrls, undefined);
   assert.equal(schemas.ExtensionScript.properties.anchors, undefined);
   assert.equal(schemas.Extension.properties.browser.$ref, '#/components/schemas/ExtensionBrowser');
   assert.equal(schemas.ExtensionBrowser.properties.anchors.items.$ref, '#/components/schemas/BrowserAnchor');
@@ -107,7 +95,6 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   assert.equal(schemas.FileInfo.properties.name.type, 'string');
   assert.equal(schemas.ResolveResult.properties.previewId.type, 'string');
   for (const route of [
-    'POST /api/v1/extensions/anchors/match',
     'POST /api/v1/resolve',
     'GET /api/v1/tasks/{id}/status',
     'DELETE /api/v1/resolve/{id}',

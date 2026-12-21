@@ -25,7 +25,7 @@ test('application errors keep their Gopeed code', async () => {
   );
 });
 
-test('match a page path, resolve one anchor and submit only selected file requests', async () => {
+test('read installed extensions, resolve one anchor and submit only selected file requests', async () => {
   const calls = [];
   const identity = 'demo@video';
   const anchor = {
@@ -39,7 +39,7 @@ test('match a page path, resolve one anchor and submit only selected file reques
   const req = { url, rawUrl: url, labels: { video: '1' }, extension: { options: { quality: 480 } } };
   const thumbnail = `data:image/jpeg;base64,${Buffer.alloc(3 * 1024 * 1024, 0xff).toString('base64')}`;
   const data = [
-    [{ identity, title: 'Video', anchor }],
+    [{ identity, title: 'Video', browser: { anchors: [anchor] } }],
     { id: '', res: { files: [{ name: '1.mp4', req, thumbnail }, { name: '2.mp4' }] } },
     { taskIds: ['one'] },
   ];
@@ -49,13 +49,13 @@ test('match a page path, resolve one anchor and submit only selected file reques
       return { code: 0, data: data.shift(), msg: '' };
     },
   });
-  const [script] = await client.matchBrowserAnchors({ url: url + '?p=3#video' });
-  assert.equal(script.anchor.cookies, true);
+  const [script] = await client.getExtensions();
+  assert.equal(script.browser.anchors[0].cookies, true);
   const { res } = await client.resolve({
     req: {
       url,
       extension: { identity: script.identity, fallback: false },
-      browser: { anchor: { id: script.anchor.id } },
+      browser: { anchor: { id: script.browser.anchors[0].id } },
       extra: { header },
     },
   });
@@ -64,7 +64,7 @@ test('match a page path, resolve one anchor and submit only selected file reques
   const result = await client.createTaskBatch({ reqs: [{ req: selected }] });
   assert.deepEqual(result.taskIds, ['one']);
   assert.deepEqual(calls, [
-    { method: 'POST', path: '/api/v1/extensions/anchors/match', data: { url } },
+    { method: 'GET', path: '/api/v1/extensions', data: undefined },
     {
       method: 'POST',
       path: '/api/v1/resolve',
@@ -81,7 +81,7 @@ test('match a page path, resolve one anchor and submit only selected file reques
   ]);
 });
 
-test('match only the page and send a source link with its query to resolve', async () => {
+test('list installed extensions and send a source link with its query to resolve', async () => {
   const calls = [];
   const client = new Client({
     transport: async (request) => {
@@ -89,15 +89,8 @@ test('match only the page and send a source link with its query to resolve', asy
       return { code: 0, data: [], msg: '' };
     },
   });
-  const url = 'https://example.org:8443/list/a%2Fb/';
+  await client.getExtensions();
   const target = 'https://video.example.org/watch/1';
-  await client.matchBrowserAnchors({
-    url: url + '?token=test',
-    target: target + '?v=123#part',
-    header: { Cookie: 'private' },
-  });
-  await assert.rejects(client.matchBrowserAnchors({ url: 'file:///tmp/test' }), TypeError);
-  await assert.rejects(client.matchBrowserAnchors({ url: 'https://user:pass@example.org/watch' }), TypeError);
   const req = { url: target + '?v=123#part' };
   const row = {
     req: { ...req, extension: { identity: 'video', fallback: false }, browser: { anchor: { id: 'row' } } },
@@ -107,7 +100,7 @@ test('match only the page and send a source link with its query to resolve', asy
   await client.resolve({ req: { ...req, extension: { identity: row.req.extension.identity } } });
   await client.resolve({ req: { ...req, extension: { fallback: true } } });
   assert.deepEqual(calls, [
-    { method: 'POST', path: '/api/v1/extensions/anchors/match', data: { url } },
+    { method: 'GET', path: '/api/v1/extensions', data: undefined },
     { method: 'POST', path: '/api/v1/resolve', data: row },
     {
       method: 'POST',
