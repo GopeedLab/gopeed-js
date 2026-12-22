@@ -1,6 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable no-unused-vars */
-import {
+import type {
   Extension,
   InstallExtension,
   Result,
@@ -54,7 +52,7 @@ export class ExtensionController extends Controller {
   @SuccessResponse(200)
   public async updateExtensionSettings(
     @Path() identity: string,
-    @Body() req: UpdateExtensionSettings
+    @Body() req: UpdateExtensionSettings,
   ): Promise<Result<void>> {
     return null as unknown as Result<void>;
   }
@@ -67,7 +65,10 @@ export class ExtensionController extends Controller {
   @Security('X-Api-Token')
   @Put('{identity}/switch')
   @SuccessResponse(200)
-  public async switchExtension(@Path() identity: string, @Body() req: SwitchExtension): Promise<Result<void>> {
+  public async switchExtension(
+    @Path() identity: string,
+    @Body() req: SwitchExtension,
+  ): Promise<Result<void>> {
     return null as unknown as Result<void>;
   }
 

@@ -1,22 +1,27 @@
 import type {
-  Result,
-  ServerInfo,
   CreateResolve,
-  ResolveResult,
+  CreateTaskBatch,
+  CreateTaskBatchResult,
   CreateTaskWithRequest,
   CreateTaskWithResolveResult,
-  CreateTaskBatch,
-  PatchTask,
-  Task,
-  TaskStatus,
-  TaskBtStats,
-  TaskStats,
   DownloaderStoreConfig,
   Extension,
   InstallExtension,
-  UpdateExtensionSettings,
+  MirrorCandidates,
+  MirrorRequest,
+  PatchTask,
+  Protocol,
+  ResolveResult,
+  Result,
+  ServerInfo,
   SwitchExtension,
+  Task,
+  TaskRuntimeStatus,
+  TaskStats,
+  TaskStatus,
+  TestWebhookRequest,
   UpdateCheckExtensionResp,
+  UpdateExtensionSettings,
 } from '@gopeed/types';
 
 export interface RestRequest {
@@ -27,7 +32,7 @@ export interface RestRequest {
 
 export type RestTransport = (request: RestRequest) => Promise<Result<unknown>>;
 
-interface HttpOptions {
+export interface HttpOptions {
   host: string;
   token: string;
 }
@@ -76,6 +81,29 @@ class Client {
     });
   }
 
+  public releaseResolve(id: string): Promise<void> {
+    return this.request('DELETE', `/api/v1/resolve/${encodeURIComponent(id)}`);
+  }
+
+  public getTaskStatus(id: string): Promise<TaskRuntimeStatus> {
+    return this.request('GET', `/api/v1/tasks/${encodeURIComponent(id)}/status`);
+  }
+
+  public triggerProtocolJob(protocol: Protocol, name: string): Promise<void> {
+    return this.request(
+      'POST',
+      `/api/v1/protocols/${encodeURIComponent(protocol)}/jobs/${encodeURIComponent(name)}/trigger`,
+    );
+  }
+
+  public getMirrorCandidates(provider: string, data: MirrorRequest): Promise<MirrorCandidates> {
+    return this.request('POST', `/api/v1/mirrors/${encodeURIComponent(provider)}/candidates`, { data });
+  }
+
+  public testWebhook(data: TestWebhookRequest): Promise<void> {
+    return this.request('POST', '/api/v1/webhook/test', { data });
+  }
+
   // ========== Tasks ==========
 
   /**
@@ -94,8 +122,8 @@ class Client {
    * @param request - The request to create a batch of download tasks
    * @returns
    */
-  public async createTaskBatch(request: CreateTaskBatch): Promise<string[]> {
-    return this.request<string[]>('POST', '/api/v1/tasks/batch', {
+  public async createTaskBatch(request: CreateTaskBatch): Promise<CreateTaskBatchResult> {
+    return this.request<CreateTaskBatchResult>('POST', '/api/v1/tasks/batch', {
       data: request,
     });
   }
@@ -129,7 +157,11 @@ class Client {
    * @param notStatus - Filter by excluding task status, can be multiple
    * @returns
    */
-  public async getTasks(id: string[] = [], status: TaskStatus[] = [], notStatus: TaskStatus[] = []): Promise<Task[]> {
+  public async getTasks(
+    id: string[] = [],
+    status: TaskStatus[] = [],
+    notStatus: TaskStatus[] = [],
+  ): Promise<Task[]> {
     return this.request<Task[]>('GET', '/api/v1/tasks', {
       query: this.parseFilterParams(id, status, notStatus),
     });
@@ -140,8 +172,8 @@ class Client {
    * @param id - Task id
    * @returns
    */
-  public async getTaskStats(id: string): Promise<TaskStats> {
-    return this.request<TaskBtStats>('GET', `/api/v1/tasks/${id}/stats`);
+  public async getTaskStats(id: string): Promise<TaskStats | null> {
+    return this.request<TaskStats | null>('GET', `/api/v1/tasks/${id}/stats`);
   }
 
   /**
@@ -158,7 +190,11 @@ class Client {
    * @param status - Filter by task status, can be multiple
    * @param notStatus - Filter by excluding task status, can be multiple
    */
-  public async pauseTasks(id: string[] = [], status: TaskStatus[] = [], notStatus: TaskStatus[] = []): Promise<void> {
+  public async pauseTasks(
+    id: string[] = [],
+    status: TaskStatus[] = [],
+    notStatus: TaskStatus[] = [],
+  ): Promise<void> {
     await this.request('PUT', '/api/v1/tasks/pause', {
       query: this.parseFilterParams(id, status, notStatus),
     });
@@ -181,7 +217,7 @@ class Client {
   public async continueTasks(
     id: string[] = [],
     status: TaskStatus[] = [],
-    notStatus: TaskStatus[] = []
+    notStatus: TaskStatus[] = [],
   ): Promise<void> {
     await this.request('PUT', '/api/v1/tasks/continue', {
       query: this.parseFilterParams(id, status, notStatus),
@@ -208,10 +244,10 @@ class Client {
     id: string[] = [],
     status: TaskStatus[] = [],
     notStatus: TaskStatus[] = [],
-    force = false
+    force = false,
   ): Promise<void> {
     const params = this.parseFilterParams(id, status, notStatus);
-    params?.append('force', force.toString());
+    params.append('force', force.toString());
     await this.request('DELETE', '/api/v1/tasks', {
       query: params,
     });
@@ -304,7 +340,10 @@ class Client {
    * @returns Update check result containing newVersion (empty string if up-to-date)
    */
   public async updateCheckExtension(identity: string): Promise<UpdateCheckExtensionResp> {
-    return this.request<UpdateCheckExtensionResp>('GET', `/api/v1/extensions/${encodeURIComponent(identity)}/update`);
+    return this.request<UpdateCheckExtensionResp>(
+      'GET',
+      `/api/v1/extensions/${encodeURIComponent(identity)}/update`,
+    );
   }
 
   /**
@@ -315,8 +354,14 @@ class Client {
     await this.request('POST', `/api/v1/extensions/${encodeURIComponent(identity)}/update`);
   }
 
+  // ========== Private ==========
+
   /** Call any core API endpoint, including routes without a named SDK method. */
-  public async request<T>(method: string, path: string, { query, data }: { query?: URLSearchParams; data?: unknown } = {}): Promise<T> {
+  public async request<T>(
+    method: string,
+    path: string,
+    { query, data }: { query?: URLSearchParams; data?: unknown } = {},
+  ): Promise<T> {
     const search = query?.toString();
     if (search) path += (path.includes('?') ? '&' : '?') + search;
     const result = await this.transport({ method, path, data });
@@ -327,8 +372,8 @@ class Client {
   private parseFilterParams(
     id: string[] = [],
     status: TaskStatus[] = [],
-    notStatus: TaskStatus[] = []
-  ): URLSearchParams | undefined {
+    notStatus: TaskStatus[] = [],
+  ): URLSearchParams {
     const params = new URLSearchParams();
     if (id.length > 0) {
       for (const taskId of id) {
@@ -344,9 +389,6 @@ class Client {
       for (const taskStatus of notStatus) {
         params.append('notStatus', taskStatus.toString());
       }
-    }
-    if (params.toString() === '') {
-      return undefined;
     }
     return params;
   }
@@ -377,5 +419,5 @@ export function createHttpTransport({ host, token }: HttpOptions): RestTransport
   };
 }
 
-export { Client, ApiError };
+export { ApiError, Client };
 export default Client;

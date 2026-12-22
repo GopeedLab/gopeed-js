@@ -1,6 +1,6 @@
 {
   "name": "gopeed",
-  "version": "1.8.0",
+  "version": "2.0.0",
   "description": "",
   "repository": {
     "type": "git",
@@ -11,7 +11,7 @@
   "type": "module",
   "types": "index.d.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "tsc -p tests"
   },
   "publishConfig": {
     "access": "public"
@@ -24,5 +24,10 @@
   "license": "ISC",
   "dependencies": {
     "@gopeed/types": "workspace:*"
-  }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "types"
+  ]
 }

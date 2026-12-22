@@ -1,17 +1,5 @@
 {
-  "entryPoints": [
-    "packages/*"
-  ],
-  "name": "Gopeed Library",
+  "entryPoints": ["packages/gopeed-rest", "packages/gopeed-types", "packages/gopeed"],
   "entryPointStrategy": "packages",
-  "includeVersion": false,
-  "exclude": [
-    "./packages/create-gopeed-ext",
-    "./packages/gopeed-openapi"
-  ],
-  "plugin": [
-    "typedoc-plugin-missing-exports"
-  ],
-  // Potentially useful for debugging
-  // "logLevel": "Verbose"
+  "name": "Gopeed SDK"
 }

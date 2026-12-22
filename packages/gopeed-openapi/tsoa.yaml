@@ -8,7 +8,7 @@ spec:
   https: false
   schemes:
     - http
-  host: '127.0.0.1:9999'
+  host: "127.0.0.1:9999"
   version: v1
   name: Introduction
   description: |
@@ -21,13 +21,13 @@ spec:
     ```json
     {
       "code": 0,
-      "message": "",
+      "msg": "",
       "data": null
     }
     ```
 
     - `code`: The response code, `0` means success, other values means error.
-    - `message`: The response message, if `code` != `0`, this field will contain error message.
+    - `msg`: The response message, if `code` != `0`, this field will contain error message.
     - `data`: The response data, if `code` == `0`, this field will contain response data.
 
     # Authentication
@@ -50,7 +50,7 @@ spec:
     (async function(){
       const client = new Client();
       // Config host and API token
-      // const client = new Client({"host:":"http://api.xxx.com", "token": "your api token"});
+      // const client = new Client({"host":"http://api.xxx.com", "token": "your api token"});
 
       // Create a http download task
       await client.createTask({
@@ -68,7 +68,7 @@ spec:
     });
     ````
   contact:
-    url: 'https://gopeed.com'
+    url: "https://gopeed.com"
   tags:
     - name: Info
       description: Server information
@@ -83,6 +83,6 @@ spec:
       type: apiKey
       name: X-Api-Token
       in: header
-      description: 'Api Token for authentication'
+      description: "Api Token for authentication"
 routes:
   routesDir: .

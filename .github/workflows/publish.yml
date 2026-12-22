@@ -1,25 +1,31 @@
 name: Publish
-
 on:
   workflow_dispatch:
   release:
     types: [published]
-
 permissions:
   id-token: write
-  contents: write
-
+  contents: read
 jobs:
   publish:
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: |
-          npm install -g pnpm
-          pnpm install
-          pnpm run build
-          pnpm run publish
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/pin-host.mjs
+      - run: pnpm build && pnpm test:types && pnpm test
+      - run: node scripts/pack.mjs "$RUNNER_TEMP/packages"
+      - name: Prepare WebKitGTK for the packed extension tests
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libxdo3 xvfb
+      - run: xvfb-run -a node scripts/test-packages.mjs --packages "$RUNNER_TEMP/packages"
+      - name: Publish verified tarballs
+        run: |
+          for archive in "$RUNNER_TEMP"/packages/*.tgz; do
+            npm publish "$archive" --access public --provenance
+          done

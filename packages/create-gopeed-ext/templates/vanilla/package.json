@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "gopeed": "^2.0.0",
+    "@gopeed/testing": "2.0.0"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!!docs",
+      "!!packages/gopeed-openapi/swagger.json",
+      "!!packages/rspack-plugin/modules",
+      "!!.host",
+      "!!**/node_modules"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 110
+  },
+  "linter": {
+    "enabled": true
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    },
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/gopeed-openapi/src/v1/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedFunctionParameters": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ],
+  "yaml": {
+    "formatter": {
+      "enabled": false
+    }
+  }
+}

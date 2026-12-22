@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-import { readFileSync, writeFileSync } from 'fs';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
-import * as readline from 'readline';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import * as readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
@@ -34,6 +34,8 @@ const packagePaths = [
   'packages/gopeed-rest/package.json',
   'packages/gopeed/package.json',
   'packages/create-gopeed-ext/package.json',
+  'packages/rspack-plugin/package.json',
+  'packages/testing/package.json',
 ];
 
 const rootPkg = readJson(resolve(root, 'package.json'));
@@ -44,7 +46,6 @@ const previews = choices.map((t) => `${t} (${current} → ${bumpVersion(current,
 
 // ANSI helpers
 const ESC = '\x1b';
-const up = `${ESC}[A`;
 const clear = `${ESC}[2K\r`;
 const cyan = (s) => `${ESC}[36m${s}${ESC}[0m`;
 const dim = (s) => `${ESC}[2m${s}${ESC}[0m`;
@@ -98,12 +99,15 @@ process.stdin.on('keypress', (_, key) => {
       console.log(`  updated ${rel}`);
     }
 
-    const templateFile = resolve(root, 'packages/create-gopeed-ext/templates/webpack/package.json');
-    const tpl = readJson(templateFile);
-    tpl.devDependencies.gopeed = `^${newVersion}`;
-    writeJson(templateFile, tpl);
-    console.log(`  updated packages/create-gopeed-ext/templates/webpack/package.json`);
-
+    for (const template of ['vanilla', 'rspack']) {
+      const file = resolve(root, 'packages/create-gopeed-ext/templates', template, 'package.json');
+      const pkg = readJson(file);
+      for (const name of ['gopeed', '@gopeed/testing', '@gopeed/rspack-plugin']) {
+        if (name in pkg.devDependencies)
+          pkg.devDependencies[name] = name === '@gopeed/testing' ? newVersion : '^' + newVersion;
+      }
+      writeJson(file, pkg);
+    }
     console.log(`\nDone. New version: ${newVersion}`);
   } else if (key.name === 'escape' || (key.ctrl && key.name === 'c')) {
     process.stdin.setRawMode(false);

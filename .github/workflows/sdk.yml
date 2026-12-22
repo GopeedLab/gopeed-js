@@ -1,0 +1,70 @@
+name: SDK
+on: [pull_request, push]
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/checkout@v4
+        with:
+          repository: GopeedLab/gopeed
+          ref: 4a6254b4d1ada4998096d75115d5a6c9f45e1e76
+          path: .host
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .host/go.mod
+          cache-dependency-path: .host/go.sum
+      - run: CGO_ENABLED=0 go build -tags nosqlite -o "$RUNNER_TEMP/gopeed" ./cmd/gopeed
+        working-directory: .host
+      - name: Build isolated MCP test server
+        working-directory: .host
+        run: |
+          git fetch --depth=1 origin 6e17a999a4e903b261684bd7c61109634857e5a2
+          git checkout --detach FETCH_HEAD
+          go build -tags nosqlite -o "$RUNNER_TEMP/mcp-fixture" "$GITHUB_WORKSPACE/tests/fixtures/mcp-host.go"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && git diff --exit-code -- packages/gopeed-openapi/swagger.json
+      - run: pnpm check && pnpm test:types && pnpm test && pnpm run docs
+      - run: node scripts/pack.mjs "$RUNNER_TEMP/packages"
+      - name: Prepare WebKitGTK for the packed extension tests
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libxdo3 xvfb
+      - run: xvfb-run -a node scripts/test-packages.mjs --packages "$RUNNER_TEMP/packages" --binary "$RUNNER_TEMP/gopeed" --mcpBinary "$RUNNER_TEMP/mcp-fixture"
+  webview:
+    name: WebView proxy (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/checkout@v4
+        with:
+          repository: GopeedLab/gopeed
+          ref: 4a6254b4d1ada4998096d75115d5a6c9f45e1e76
+          path: .host
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: .host/go.mod
+          cache-dependency-path: .host/go.sum
+      - name: Build test CLI
+        working-directory: .host
+        shell: bash
+        run: CGO_ENABLED=0 go build -tags nosqlite -o "../gopeed$(go env GOEXE)" ./cmd/gopeed
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @gopeed/testing... build
+      - name: Verify native navigation and CLI download through one proxy
+        shell: bash
+        run: node scripts/test-webview.mjs "./gopeed$(go env GOEXE)"

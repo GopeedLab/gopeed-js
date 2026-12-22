@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "rspack build --mode production",
+    "watch": "rspack build --mode development --watch",
+    "check": "biome check src test rspack.config.cjs && tsc --noEmit",
+    "test": "pnpm run build && node --test"
+  },
+  "devDependencies": {
+    "gopeed": "^2.0.0",
+    "@gopeed/testing": "2.0.0",
+    "@gopeed/rspack-plugin": "^2.0.0",
+    "@rspack/core": "2.3.6",
+    "@rspack/cli": "2.3.6",
+    "@biomejs/biome": "2.6.10",
+    "typescript": "~5.9.3"
+  }
+}
