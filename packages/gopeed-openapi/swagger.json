@@ -382,6 +382,16 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"Record_string.AnchorExtract_": {
+				"properties": {},
+				"type": "object",
+				"description": "Construct a type with a set of properties K of type T"
+			},
+			"Record_string.string_": {
+				"properties": {},
+				"type": "object",
+				"description": "Construct a type with a set of properties K of type T"
+			},
 			"AnchorMount": {
 				"properties": {
 					"showOn": {
@@ -440,6 +450,22 @@
 			},
 			"BrowserAnchor": {
 				"properties": {
+					"mode": {
+						"type": "string",
+						"enum": [
+							"direct",
+							"options",
+							"picker"
+						],
+						"description": "Direct by default. Options opens a compact editor for a single file, otherwise a picker."
+					},
+					"extract": {
+						"$ref": "#/components/schemas/Record_string.AnchorExtract_"
+					},
+					"labels": {
+						"$ref": "#/components/schemas/Record_string.string_",
+						"description": "Templates for req.labels. Arrays and objects are encoded as JSON strings."
+					},
 					"id": {
 						"type": "string",
 						"description": "Unique in this extension’s browser.anchors. Available to the resolver as ctx.req.browser?.anchor?.id."
@@ -515,7 +541,7 @@
 				"additionalProperties": false
 			},
 			"ExtensionBrowser": {
-				"description": "Browser actions require an onResolve URL rule in this extension.",
+				"description": "Browser actions require an onResolve URL or label rule in this extension.",
 				"properties": {
 					"anchors": {
 						"items": {

@@ -16,6 +16,7 @@ Put page integration in the manifest's `browser` object. Each item in `browser.a
     "anchors": [
       {
         "id": "clip",
+        "mode": "options",
         "urls": ["https://example.org/watch/*"],
         "title": "Download video",
         "style": "height: 32px; padding: 0 12px; border-radius: 8px; background-color: #00aeec; color: #fff; border: none; font-weight: 500;",
@@ -26,6 +27,7 @@ Put page integration in the manifest's `browser` object. Each item in `browser.a
       },
       {
         "id": "series",
+        "mode": "picker",
         "urls": ["https://example.org/watch/*"],
         "title": "Download series",
         "mounts": [{ "selector": "#actions", "placement": "left" }]
@@ -46,7 +48,7 @@ Put page integration in the manifest's `browser` object. Each item in `browser.a
 - Each mount defaults to `showOn: "always"`. Use `showOn: "hover"` with a selector to reveal the button on pointer hover or keyboard focus within the matched element or button. On devices without hover it stays visible. For lists, use `all: true` and a corner placement on each card. Visibility does not change fallback priority.
 - List one or more ordered positions in `mounts`. Each pairs a single CSS `selector` with its own `placement`, optional `offset` and `all`. Only the first rule with a visible, usable target wins. The browser rechecks priorities as the DOM changes. Keep the same ID and cookies declaration across layout variants. Use separate anchors for simultaneous actions. Use `>>>` to enter an open shadow root. The button and picker use their own closed shadow roots. Multiple providers can share a position.
 - Use `beforebegin`, `afterbegin`, `beforeend` or `afterend` (default) for normal layout. Use `left`, `right`, `top` or `bottom` to float outside a target. A corner such as `top-right` sits inside the element or on the viewport if the final rule omits `selector`. A viewport rule cannot use `all` or an anchor `source`. Optional `offset` uses pixel coordinates `x` and `y`.
-- For a list page set `urls` on the anchor, `all: true` on the card mount and e.g. `source: { closest: ".card", selector: "a", attribute: "href" }`. Read `href`, `src` or a `data-*` attribute. Page exclusions take precedence. On activation the browser sends the selected HTTP(S) link to Gopeed. Without `source` it uses the current page URL. The target must match an `onResolve` URL rule in the extension that owns the button. Test unsupported targets as well.
+- For a list page set `urls` on the anchor, `all: true` on the card mount and e.g. `source: { closest: ".card", selector: "a", attribute: "href" }`. Read `href`, `src` or a `data-*` attribute. Page exclusions take precedence. On activation the browser sends the selected HTTP(S) link to Gopeed. Without `source` it uses the current page URL. The target URL or a declared label must match an `onResolve` rule in the extension that owns the button. Test unsupported targets as well.
 
 ## Share the resolver with the native picker
 
@@ -179,3 +181,27 @@ Supply the site's `api.getRoot` and `api.list`. Directory names and file names a
 ## Verify both paths
 
 For the fixture, resolve a pasted link and expect one file. Trigger each button for the same URL and expect one or two files respectively. Install a second extension with the same button ID and overlapping URL patterns. Verify that each action runs its own extension, including when the other one could handle an unsupported URL. Show only the legacy toolbar, then add and remove the primary target. Verify one clip action moves between the two positions with the same ID. Check an icon-only button and cancellation without task creation. Apply 360p to both rows and override the second to 480p. Check that both static names stay unchanged and the saved requests carry the selected qualities. On hosts with the callback API, switch from 360p to audio only and back. Check the preview name, restoration of 360p, and omission of quality from the audio-only request. For client-side discovery and activation see [REST integration](rest.md#browser-integration).
+
+## One click, one resolution
+
+Choose `mode` per button. The default `direct` submits every resolved file with its default options in one batch, including nested paths. Missing required choices fall back to the picker. Use `options` for a compact single-file editor. Multiple initial files open the picker, but adding a sidecar from the editor keeps it compact. Use `picker` for explicit file selection even with one file.
+
+For selections made on the website, separate extraction from label formatting. This example sends one JSON string containing every selected row.
+
+```json
+{
+  "id": "selected",
+  "mode": "direct",
+  "urls": ["https://example.org/drive/*"],
+  "mounts": [{"selector": ".toolbar", "placement": "beforeend"}],
+  "extract": {
+    "items": {
+      "scope": "document", "selector": ".row.selected", "all": true, "required": true,
+      "fields": { "id": {"attribute": "data-id"}, "name": {"selector": ".title", "text": true} }
+    }
+  },
+  "labels": {"items": "{{items}}"}
+}
+```
+
+Rules default to the mount target or current row in nested fields. Use `closest` before `selector`. Choose exactly one of `attribute`, `text` or `fields`. Allowed attributes are href, src, title, id, name, aria-label and data-*. Missing required inputs disable the button. Values are read again on click. Templates use literal text and variable references only. JSON.parse(ctx.req.labels.items) recovers the array. Treat labels as untrusted, check selection counts on virtualized pages and reject ambiguous lookups. Only enumerate selected directories. Set task labels explicitly on each file request. Keep ordinary pasted URL handling independent of browser labels.
