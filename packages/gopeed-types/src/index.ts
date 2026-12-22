@@ -856,9 +856,23 @@ export type AnchorExtract = {
   all?: boolean;
   required?: boolean;
 } & (
-  /** Zero-based DOM position of the target's row among selector matches in closest. */
-  | { index: true; closest: string; selector: string; scope?: 'target'; all?: false; attribute?: never; text?: never; fields?: never }
-  | { index?: never; attribute: 'href' | 'src' | 'title' | 'id' | 'name' | 'aria-label' | `data-${string}`; text?: never; fields?: never }
+  | {
+      /** Zero-based position of the target row among selector matches in closest. */
+      index: true;
+      closest: string;
+      selector: string;
+      scope?: 'target';
+      all?: false;
+      attribute?: never;
+      text?: never;
+      fields?: never;
+    }
+  | {
+      index?: never;
+      attribute: 'href' | 'src' | 'title' | 'id' | 'name' | 'aria-label' | `data-${string}`;
+      text?: never;
+      fields?: never;
+    }
   | { index?: never; text: true; attribute?: never; fields?: never }
   | { index?: never; fields: Record<string, AnchorExtract>; text?: never; attribute?: never }
 );

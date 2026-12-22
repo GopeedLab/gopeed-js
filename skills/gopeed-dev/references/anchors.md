@@ -193,14 +193,17 @@ For selections made on the website, separate extraction from label formatting. T
   "id": "selected",
   "mode": "direct",
   "urls": ["https://example.org/drive/*"],
-  "mounts": [{"selector": ".toolbar", "placement": "beforeend"}],
+  "mounts": [{ "selector": ".toolbar", "placement": "beforeend" }],
   "extract": {
     "items": {
-      "scope": "document", "selector": ".row.selected", "all": true, "required": true,
-      "fields": { "id": {"attribute": "data-id"}, "name": {"selector": ".title", "text": true} }
+      "scope": "document",
+      "selector": ".row.selected",
+      "all": true,
+      "required": true,
+      "fields": { "id": { "attribute": "data-id" }, "name": { "selector": ".title", "text": true } }
     }
   },
-  "labels": {"items": "{{items}}"}
+  "labels": { "items": "{{items}}" }
 }
 ```
 
@@ -210,7 +213,9 @@ Rules default to the mount target or current row in nested fields. Use `closest`
 
 ```json
 {
-  "extract": { "position": { "closest": ".list", "selector": ":scope > .item", "index": true, "required": true } },
+  "extract": {
+    "position": { "closest": ".list", "selector": ":scope > .item", "index": true, "required": true }
+  },
   "labels": { "row": "{{position}}" }
 }
 ```
