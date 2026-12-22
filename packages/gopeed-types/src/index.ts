@@ -856,9 +856,11 @@ export type AnchorExtract = {
   all?: boolean;
   required?: boolean;
 } & (
-  | { attribute: 'href' | 'src' | 'title' | 'id' | 'name' | 'aria-label' | `data-${string}`; text?: never; fields?: never }
-  | { text: true; attribute?: never; fields?: never }
-  | { fields: Record<string, AnchorExtract>; text?: never; attribute?: never }
+  /** Zero-based DOM position of the target's row among selector matches in closest. */
+  | { index: true; closest: string; selector: string; scope?: 'target'; all?: false; attribute?: never; text?: never; fields?: never }
+  | { index?: never; attribute: 'href' | 'src' | 'title' | 'id' | 'name' | 'aria-label' | `data-${string}`; text?: never; fields?: never }
+  | { index?: never; text: true; attribute?: never; fields?: never }
+  | { index?: never; fields: Record<string, AnchorExtract>; text?: never; attribute?: never }
 );
 
 /** Browser button configuration declared in an extension manifest. */

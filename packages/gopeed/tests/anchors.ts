@@ -174,3 +174,12 @@ if (Array.isArray(selected)) {
 export const mixed: ExtensionSetting = { ...subtitles, value: ['zh', 1] };
 // @ts-expect-error Multi-select values cannot contain booleans.
 export const switches: DownloadSetting = { ...subtitles, value: [true, false] };
+
+type ExtractRule = import('@gopeed/types').AnchorExtract;
+export const position: ExtractRule = { closest: '.list', selector: '.item', index: true };
+// @ts-expect-error Row position requires a container.
+export const missingContainer: ExtractRule = { selector: '.item', index: true };
+// @ts-expect-error A position describes exactly one row.
+export const manyPositions: ExtractRule = { ...position, all: true };
+// @ts-expect-error A rule has one output.
+export const mixedPosition: ExtractRule = { ...position, text: true };

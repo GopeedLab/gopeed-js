@@ -204,4 +204,15 @@ For selections made on the website, separate extraction from label formatting. T
 }
 ```
 
-Rules default to the mount target or current row in nested fields. Use `closest` before `selector`. Choose exactly one of `attribute`, `text` or `fields`. Allowed attributes are href, src, title, id, name, aria-label and data-*. Missing required inputs disable the button. Values are read again on click. Templates use literal text and variable references only. JSON.parse(ctx.req.labels.items) recovers the array. Treat labels as untrusted, check selection counts on virtualized pages and reject ambiguous lookups. Only enumerate selected directories. Set task labels explicitly on each file request. Keep ordinary pasted URL handling independent of browser labels.
+Rules default to the mount target or current row in nested fields. Use `closest` before `selector`. Choose exactly one of `attribute`, `text`, `fields` or `index`. Allowed attributes are href, src, title, id, name, aria-label and data-*. Missing required inputs disable the button. Values are read again on click. Templates use literal text and variable references only. JSON.parse(ctx.req.labels.items) recovers the array. Treat labels as untrusted, check selection counts on virtualized pages and reject ambiguous lookups. Only enumerate selected directories. Set task labels explicitly on each file request. Keep ordinary pasted URL handling independent of browser labels.
+
+### Row position
+
+```json
+{
+  "extract": { "position": { "closest": ".list", "selector": ":scope > .item", "index": true, "required": true } },
+  "labels": { "row": "{{position}}" }
+}
+```
+
+Use the nearest matching container and count only matching rows in DOM order. The target may be the row itself or a descendant. The first row sends `"0"`. A missing container or row yields an empty string. Both selectors are required. Do not combine index with `all: true` or document scope. Prefer stable IDs for sorted, paged or virtualized lists. Bilibili uses `data-key` as `labels.cid` and verifies it against the video's pages.
