@@ -185,14 +185,16 @@ export type OptsExtra = HttpOptsExtra;
  */
 export interface Request {
   rawUrl?: string;
+  browser?: { anchor?: AnchorRef };
+  extension?: RequestExtension;
   /**
    * Request url, support http(s) and magnet and local torrent file
    */
   url: string;
   /**
-   * Extra request options
+   * Protocol options. A resolved file request can carry an explicit null when none are set.
    */
-  extra?: ReqExtra;
+  extra?: ReqExtra | null;
   /**
    * Request labels
    */
@@ -216,6 +218,14 @@ export interface Request {
  * }
  */
 export interface FileInfo {
+  /** Stable identity across resource replacements. Defaults to path + name. */
+  key?: string;
+  /** Show an approximate byte count. Never use it as an exact transfer length. */
+  sizeEstimated?: boolean;
+  /** Available choices and defaults for this file. Requires an independent req. */
+  options?: DownloadSetting[];
+  /** Optional HTTPS URL or base64 data URL for JPEG, PNG or WebP. No per-image or aggregate byte limit. Prefer URLs or omit covers for large lists. */
+  thumbnail?: string;
   /**
    * File name
    */
@@ -239,9 +249,11 @@ export interface FileInfo {
 }
 
 /**
- * Resource info resloved from request, can contain multiple files
+ * Resource info resolved from a request, can contain multiple files
  */
 export interface Resource {
+  /** Preview-only global fields and batch preferences for compatible file fields. */
+  options?: DownloadSetting[];
   /**
    * When name is not blank, it means that the resource is a folder resource, and the name is the folder name
    */
@@ -255,14 +267,19 @@ export interface Resource {
    */
   range: boolean;
   /**
-   * Resource files list, only when the resource is a folder resource will contain multiple files, otherwise it will only contain one file
+   * Resolved files.
    */
   files: FileInfo[];
   hash?: string;
 }
 
 export interface ResolveResult {
+  previewId?: string;
+  /** Provider of resource options, for grouping controls across resolved links. */
+  extensionIdentity?: string;
+  extensionTitle?: string;
   suggestedDownloadDir?: string;
+  /** Pass a nonempty ID as rid. For an empty ID, use each selected file's complete req. */
   id: string;
   res: Resource;
 }
@@ -508,6 +525,11 @@ export interface TestWebhookRequest {
   url: string;
 }
 
+export interface AnchorRef {
+  /** ID from the selected extension’s browser.anchors. */
+  id: string;
+}
+
 export interface CreateResolve {
   /** Optional caller-provided resolve ID. */
   id?: string;
@@ -745,13 +767,15 @@ export interface DownloaderStoreConfig {
  * Extension setting type
  */
 export type SettingType = 'string' | 'number' | 'boolean';
+/** Multi-select values preserve the declared string or number type. */
+export type SettingValue = string | number | boolean | string[] | number[];
 
 /**
  * Extension setting option (for select-type settings)
  */
 export interface ExtensionSettingOption {
   label: string;
-  value: unknown;
+  value: string | number | boolean;
 }
 
 /**
@@ -763,8 +787,141 @@ export interface ExtensionSetting {
   description?: string;
   required?: boolean;
   type: SettingType;
-  value?: unknown;
+  /** Select any number of distinct declared string or number options. */
+  multiple?: boolean;
+  value?: SettingValue | null;
   options?: ExtensionSettingOption[];
+}
+
+export type DownloadValue = SettingValue;
+export interface DownloadSetting extends ExtensionSetting {}
+
+export interface RequestExtension {
+  identity?: string;
+  /** Allow ordinary protocol resolution when no files are returned. Defaults to true. */
+  fallback?: boolean;
+  options?: { [name: string]: DownloadValue };
+}
+
+export interface PreviewInput {
+  previewId: string;
+  batch: { [name: string]: DownloadValue | null };
+  files: { index: number; overrides: { [name: string]: DownloadValue | null } }[];
+}
+
+export interface PreviewOutput {
+  /** A global edit may replace the resource, including its requests. */
+  res?: Resource;
+  /** Indexed by new row. -1 means the file is new. */
+  previousIndexes?: number[];
+  files: {
+    index: number;
+    name: string;
+    size: number;
+    sizeEstimated?: boolean;
+    thumbnail?: string;
+    options: DownloadSetting[];
+    error?: string;
+  }[];
+}
+
+export interface AnchorMount {
+  /** Defaults to always. Hover requires a selector and includes keyboard focus. */
+  showOn?: 'always' | 'hover';
+  /** CSS selector. Omit only on a final viewport corner fallback. */
+  selector?: string;
+  /** Mount at every visible match of this rule. */
+  all?: boolean;
+  placement?:
+    | 'beforebegin'
+    | 'afterbegin'
+    | 'beforeend'
+    | 'afterend'
+    | 'left'
+    | 'right'
+    | 'top'
+    | 'bottom'
+    | 'top-left'
+    | 'top-right'
+    | 'bottom-left'
+    | 'bottom-right';
+  offset?: { x: number; y: number };
+}
+
+export type AnchorExtract = {
+  /** Defaults to target, relative to the current row for nested fields. */
+  scope?: 'target' | 'document';
+  closest?: string;
+  selector?: string;
+  all?: boolean;
+  required?: boolean;
+} & (
+  | {
+      /** Zero-based position of the target row among selector matches in closest. */
+      index: true;
+      closest: string;
+      selector: string;
+      scope?: 'target';
+      all?: false;
+      attribute?: never;
+      text?: never;
+      fields?: never;
+    }
+  | {
+      index?: never;
+      attribute: 'href' | 'src' | 'title' | 'id' | 'name' | 'aria-label' | `data-${string}`;
+      text?: never;
+      fields?: never;
+    }
+  | { index?: never; text: true; attribute?: never; fields?: never }
+  | { index?: never; fields: Record<string, AnchorExtract>; text?: never; attribute?: never }
+);
+
+/** Browser button configuration declared in an extension manifest. */
+export interface AnchorButton {
+  /** Direct by default. Options opens a compact editor for a single file, otherwise a picker. */
+  mode?: 'direct' | 'options' | 'picker';
+  extract?: Record<string, AnchorExtract>;
+  /** Templates for req.labels. Arrays and objects are encoded as JSON strings. */
+  labels?: Record<string, string>;
+  /** Unique in this extension’s browser.anchors. Available to the resolver as ctx.req.browser?.anchor?.id. */
+  id: string;
+  /** Plain text next to the Gopeed icon. Omit for an icon-only button. */
+  title?: string;
+  /** Plain hover/focus hint. Blank or omitted uses the localized provider name. */
+  tooltip?: string;
+  /** Defaults to true. A non-empty title is required to hide the icon. */
+  showIcon?: boolean;
+  /** Button CSS declarations, including --icon-color and --icon-size. Layout and placement stay under mounts. */
+  style?: string;
+  /** Request applicable same-origin cookies for this button. Off by default. */
+  cookies?: boolean;
+  /** Ordered positions. Only the first rule with usable matches is active. */
+  mounts: AnchorMount[];
+  /** Read a target URL relative to the matched element. Defaults to the page URL. */
+  source?: {
+    closest?: string;
+    selector?: string;
+    /**
+     * Read href, src or a data-* attribute.
+     * @pattern ^(href|src|data-.+)$
+     */
+    attribute: string;
+  };
+}
+
+export interface BrowserAnchor extends AnchorButton {
+  /**
+   * Required page patterns independent of resolver scripts.
+   * @minItems 1
+   */
+  urls: string[];
+  excludeUrls?: string[];
+}
+
+/** Browser actions require an onResolve URL or label rule in this extension. */
+export interface ExtensionBrowser {
+  anchors?: BrowserAnchor[];
 }
 
 /**
@@ -832,6 +989,7 @@ export interface Extension {
   version: string;
   homepage?: string;
   repository?: ExtensionRepository;
+  browser?: ExtensionBrowser;
   scripts?: ExtensionScript[];
   settings?: ExtensionSetting[];
   /**
@@ -877,7 +1035,7 @@ export interface UpdateExtensionSettings {
   /**
    * Settings key-value pairs
    */
-  settings: { [key: string]: unknown };
+  settings: { [key: string]: SettingValue | null };
 }
 
 /**

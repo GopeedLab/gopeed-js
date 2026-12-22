@@ -382,6 +382,177 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"Record_string.AnchorExtract_": {
+				"properties": {},
+				"type": "object",
+				"description": "Construct a type with a set of properties K of type T"
+			},
+			"Record_string.string_": {
+				"properties": {},
+				"type": "object",
+				"description": "Construct a type with a set of properties K of type T"
+			},
+			"AnchorMount": {
+				"properties": {
+					"showOn": {
+						"type": "string",
+						"enum": [
+							"always",
+							"hover"
+						],
+						"description": "Defaults to always. Hover requires a selector and includes keyboard focus."
+					},
+					"selector": {
+						"type": "string",
+						"description": "CSS selector. Omit only on a final viewport corner fallback."
+					},
+					"all": {
+						"type": "boolean",
+						"description": "Mount at every visible match of this rule."
+					},
+					"placement": {
+						"type": "string",
+						"enum": [
+							"beforebegin",
+							"afterbegin",
+							"beforeend",
+							"afterend",
+							"left",
+							"right",
+							"top",
+							"bottom",
+							"top-left",
+							"top-right",
+							"bottom-left",
+							"bottom-right"
+						]
+					},
+					"offset": {
+						"properties": {
+							"y": {
+								"type": "number",
+								"format": "double"
+							},
+							"x": {
+								"type": "number",
+								"format": "double"
+							}
+						},
+						"required": [
+							"y",
+							"x"
+						],
+						"type": "object"
+					}
+				},
+				"type": "object",
+				"additionalProperties": false
+			},
+			"BrowserAnchor": {
+				"properties": {
+					"mode": {
+						"type": "string",
+						"enum": [
+							"direct",
+							"options",
+							"picker"
+						],
+						"description": "Direct by default. Options opens a compact editor for a single file, otherwise a picker."
+					},
+					"extract": {
+						"$ref": "#/components/schemas/Record_string.AnchorExtract_"
+					},
+					"labels": {
+						"$ref": "#/components/schemas/Record_string.string_",
+						"description": "Templates for req.labels. Arrays and objects are encoded as JSON strings."
+					},
+					"id": {
+						"type": "string",
+						"description": "Unique in this extension’s browser.anchors. Available to the resolver as ctx.req.browser?.anchor?.id."
+					},
+					"title": {
+						"type": "string",
+						"description": "Plain text next to the Gopeed icon. Omit for an icon-only button."
+					},
+					"tooltip": {
+						"type": "string",
+						"description": "Plain hover/focus hint. Blank or omitted uses the localized provider name."
+					},
+					"showIcon": {
+						"type": "boolean",
+						"description": "Defaults to true. A non-empty title is required to hide the icon."
+					},
+					"style": {
+						"type": "string",
+						"description": "Button CSS declarations, including --icon-color and --icon-size. Layout and placement stay under mounts."
+					},
+					"cookies": {
+						"type": "boolean",
+						"description": "Request applicable same-origin cookies for this button. Off by default."
+					},
+					"mounts": {
+						"items": {
+							"$ref": "#/components/schemas/AnchorMount"
+						},
+						"type": "array",
+						"description": "Ordered positions. Only the first rule with usable matches is active."
+					},
+					"source": {
+						"properties": {
+							"attribute": {
+								"type": "string",
+								"description": "Read href, src or a data-* attribute.",
+								"pattern": "^(href|src|data-.+)$"
+							},
+							"selector": {
+								"type": "string"
+							},
+							"closest": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"attribute"
+						],
+						"type": "object",
+						"description": "Read a target URL relative to the matched element. Defaults to the page URL."
+					},
+					"urls": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "Required page patterns independent of resolver scripts.",
+						"minItems": 1
+					},
+					"excludeUrls": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"id",
+					"mounts",
+					"urls"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ExtensionBrowser": {
+				"description": "Browser actions require an onResolve URL or label rule in this extension.",
+				"properties": {
+					"anchors": {
+						"items": {
+							"$ref": "#/components/schemas/BrowserAnchor"
+						},
+						"type": "array"
+					}
+				},
+				"type": "object",
+				"additionalProperties": false
+			},
 			"ExtensionMatch": {
 				"description": "Extension script match rules",
 				"properties": {
@@ -435,13 +606,54 @@
 				],
 				"description": "Extension setting type"
 			},
+			"SettingValue": {
+				"anyOf": [
+					{
+						"type": "string"
+					},
+					{
+						"type": "number",
+						"format": "double"
+					},
+					{
+						"type": "boolean"
+					},
+					{
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					{
+						"items": {
+							"type": "number",
+							"format": "double"
+						},
+						"type": "array"
+					}
+				],
+				"description": "Multi-select values preserve the declared string or number type."
+			},
 			"ExtensionSettingOption": {
 				"description": "Extension setting option (for select-type settings)",
 				"properties": {
 					"label": {
 						"type": "string"
 					},
-					"value": {}
+					"value": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "number",
+								"format": "double"
+							},
+							{
+								"type": "boolean"
+							}
+						]
+					}
 				},
 				"required": [
 					"label",
@@ -468,7 +680,18 @@
 					"type": {
 						"$ref": "#/components/schemas/SettingType"
 					},
-					"value": {},
+					"multiple": {
+						"type": "boolean",
+						"description": "Select any number of distinct declared string or number options."
+					},
+					"value": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/SettingValue"
+							}
+						],
+						"nullable": true
+					},
 					"options": {
 						"items": {
 							"$ref": "#/components/schemas/ExtensionSettingOption"
@@ -515,6 +738,9 @@
 					},
 					"repository": {
 						"$ref": "#/components/schemas/ExtensionRepository"
+					},
+					"browser": {
+						"$ref": "#/components/schemas/ExtensionBrowser"
 					},
 					"scripts": {
 						"items": {
@@ -616,7 +842,14 @@
 				"properties": {
 					"settings": {
 						"properties": {},
-						"additionalProperties": {},
+						"additionalProperties": {
+							"allOf": [
+								{
+									"$ref": "#/components/schemas/SettingValue"
+								}
+							],
+							"nullable": true
+						},
 						"type": "object",
 						"description": "Settings key-value pairs"
 					}
@@ -812,6 +1045,86 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"DownloadSetting": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					},
+					"required": {
+						"type": "boolean"
+					},
+					"type": {
+						"$ref": "#/components/schemas/SettingType"
+					},
+					"multiple": {
+						"type": "boolean",
+						"description": "Select any number of distinct declared string or number options."
+					},
+					"value": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/SettingValue"
+							}
+						],
+						"nullable": true
+					},
+					"options": {
+						"items": {
+							"$ref": "#/components/schemas/ExtensionSettingOption"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"name",
+					"title",
+					"type"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"AnchorRef": {
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "ID from the selected extension’s browser.anchors."
+					}
+				},
+				"required": [
+					"id"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"DownloadValue": {
+				"$ref": "#/components/schemas/SettingValue"
+			},
+			"RequestExtension": {
+				"properties": {
+					"identity": {
+						"type": "string"
+					},
+					"fallback": {
+						"type": "boolean",
+						"description": "Allow ordinary protocol resolution when no files are returned. Defaults to true."
+					},
+					"options": {
+						"properties": {},
+						"additionalProperties": {
+							"$ref": "#/components/schemas/DownloadValue"
+						},
+						"type": "object"
+					}
+				},
+				"type": "object",
+				"additionalProperties": false
+			},
 			"HttpMethod": {
 				"type": "string",
 				"enum": [
@@ -949,13 +1262,29 @@
 					"rawUrl": {
 						"type": "string"
 					},
+					"browser": {
+						"properties": {
+							"anchor": {
+								"$ref": "#/components/schemas/AnchorRef"
+							}
+						},
+						"type": "object"
+					},
+					"extension": {
+						"$ref": "#/components/schemas/RequestExtension"
+					},
 					"url": {
 						"type": "string",
 						"description": "Request url, support http(s) and magnet and local torrent file"
 					},
 					"extra": {
-						"$ref": "#/components/schemas/ReqExtra",
-						"description": "Extra request options"
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/ReqExtra"
+							}
+						],
+						"nullable": true,
+						"description": "Protocol options. A resolved file request can carry an explicit null when none are set."
 					},
 					"labels": {
 						"properties": {},
@@ -986,6 +1315,25 @@
 			"FileInfo": {
 				"description": "File info",
 				"properties": {
+					"key": {
+						"type": "string",
+						"description": "Stable identity across resource replacements. Defaults to path + name."
+					},
+					"sizeEstimated": {
+						"type": "boolean",
+						"description": "Show an approximate byte count. Never use it as an exact transfer length."
+					},
+					"options": {
+						"items": {
+							"$ref": "#/components/schemas/DownloadSetting"
+						},
+						"type": "array",
+						"description": "Available choices and defaults for this file. Requires an independent req."
+					},
+					"thumbnail": {
+						"type": "string",
+						"description": "Optional HTTPS URL or base64 data URL for JPEG, PNG or WebP. No per-image or aggregate byte limit. Prefer URLs or omit covers for large lists."
+					},
 					"name": {
 						"type": "string",
 						"description": "File name"
@@ -1022,8 +1370,15 @@
 				}
 			},
 			"Resource": {
-				"description": "Resource info resloved from request, can contain multiple files",
+				"description": "Resource info resolved from a request, can contain multiple files",
 				"properties": {
+					"options": {
+						"items": {
+							"$ref": "#/components/schemas/DownloadSetting"
+						},
+						"type": "array",
+						"description": "Preview-only global fields and batch preferences for compatible file fields."
+					},
 					"name": {
 						"type": "string",
 						"description": "When name is not blank, it means that the resource is a folder resource, and the name is the folder name"
@@ -1042,7 +1397,7 @@
 							"$ref": "#/components/schemas/FileInfo"
 						},
 						"type": "array",
-						"description": "Resource files list, only when the resource is a folder resource will contain multiple files, otherwise it will only contain one file"
+						"description": "Resolved files."
 					},
 					"hash": {
 						"type": "string"
@@ -1057,13 +1412,164 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"PreviewOutput": {
+				"properties": {
+					"res": {
+						"$ref": "#/components/schemas/Resource",
+						"description": "A global edit may replace the resource, including its requests."
+					},
+					"previousIndexes": {
+						"items": {
+							"type": "number",
+							"format": "double"
+						},
+						"type": "array",
+						"description": "Indexed by new row. -1 means the file is new."
+					},
+					"files": {
+						"items": {
+							"properties": {
+								"error": {
+									"type": "string"
+								},
+								"options": {
+									"items": {
+										"$ref": "#/components/schemas/DownloadSetting"
+									},
+									"type": "array"
+								},
+								"thumbnail": {
+									"type": "string"
+								},
+								"sizeEstimated": {
+									"type": "boolean"
+								},
+								"size": {
+									"type": "number",
+									"format": "double"
+								},
+								"name": {
+									"type": "string"
+								},
+								"index": {
+									"type": "number",
+									"format": "double"
+								}
+							},
+							"required": [
+								"options",
+								"size",
+								"name",
+								"index"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"files"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Result_PreviewOutput_": {
+				"description": "REST API result",
+				"properties": {
+					"code": {
+						"type": "number",
+						"format": "double",
+						"description": "The response code, `0` means success, other values means error."
+					},
+					"msg": {
+						"type": "string",
+						"description": "The response message, if `code` != `0`, this field will contain error message."
+					},
+					"data": {
+						"$ref": "#/components/schemas/PreviewOutput",
+						"description": "The response data, if `code` == `0`, this field will contain response data."
+					}
+				},
+				"required": [
+					"code",
+					"msg",
+					"data"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"PreviewInput": {
+				"properties": {
+					"previewId": {
+						"type": "string"
+					},
+					"batch": {
+						"properties": {},
+						"additionalProperties": {
+							"allOf": [
+								{
+									"$ref": "#/components/schemas/DownloadValue"
+								}
+							],
+							"nullable": true
+						},
+						"type": "object"
+					},
+					"files": {
+						"items": {
+							"properties": {
+								"overrides": {
+									"properties": {},
+									"additionalProperties": {
+										"allOf": [
+											{
+												"$ref": "#/components/schemas/DownloadValue"
+											}
+										],
+										"nullable": true
+									},
+									"type": "object"
+								},
+								"index": {
+									"type": "number",
+									"format": "double"
+								}
+							},
+							"required": [
+								"overrides",
+								"index"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"previewId",
+					"batch",
+					"files"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"ResolveResult": {
 				"properties": {
+					"previewId": {
+						"type": "string"
+					},
+					"extensionIdentity": {
+						"type": "string",
+						"description": "Provider of resource options, for grouping controls across resolved links."
+					},
+					"extensionTitle": {
+						"type": "string"
+					},
 					"suggestedDownloadDir": {
 						"type": "string"
 					},
 					"id": {
-						"type": "string"
+						"type": "string",
+						"description": "Pass a nonempty ID as rid. For an empty ID, use each selected file's complete req."
 					},
 					"res": {
 						"$ref": "#/components/schemas/Resource"
@@ -2634,6 +3140,77 @@
 				]
 			}
 		},
+		"/api/v1/resolve/options": {
+			"post": {
+				"operationId": "UpdateResolveOptions",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_PreviewOutput_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tasks"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/PreviewInput"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/resolve/preview/{previewId}": {
+			"delete": {
+				"operationId": "ReleasePreview",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_void_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tasks"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "previewId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
 		"/api/v1/resolve": {
 			"post": {
 				"operationId": "Resolve",
@@ -2649,7 +3226,7 @@
 						}
 					}
 				},
-				"description": "Resolve resource info from request, contains file name, size, etc.",
+				"description": "Use req.extension.identity to select an extension. If no extension matches or returns files, fallback permits ordinary protocol resolution (e.g. HTTP) by default. It never selects another extension. Browser actions set fallback to false and supply the owner identity for req.browser.anchor.",
 				"summary": "Resolve a request",
 				"tags": [
 					"Tasks"

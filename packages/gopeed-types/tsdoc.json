@@ -1,0 +1,6 @@
+{
+  "tagDefinitions": [
+    { "tagName": "@pattern", "syntaxKind": "block" },
+    { "tagName": "@minItems", "syntaxKind": "block" }
+  ]
+}

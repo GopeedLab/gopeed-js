@@ -1,4 +1,15 @@
-import { BtReqExtra, HttpMethod, HttpReqExtra, ReqExtra, Request, Resource, Task } from '@gopeed/types';
+import {
+  BtReqExtra,
+  DownloadSetting,
+  DownloadValue,
+  FileInfo,
+  HttpMethod,
+  HttpReqExtra,
+  ReqExtra,
+  Request,
+  Resource,
+  Task,
+} from '@gopeed/types';
 
 /** Request extra is read-only; use task.meta.req methods to modify it. */
 export type ReadonlyExtra<T> = T extends object ? { readonly [K in keyof T]: ReadonlyExtra<T[K]> } : T;
@@ -57,7 +68,7 @@ export interface MutateBaseRequest<E extends ReqExtra = ReqExtra>
   delLabel(key: string): void;
 
   /** Optional protocol data. Methods initialize it when needed. */
-  readonly extra?: ReadonlyExtra<E>;
+  readonly extra?: ReadonlyExtra<E> | null;
   /**
    * Replaces the task request URL.
    * @example
@@ -179,7 +190,7 @@ export type OnErrorExtensionTask = MutateOnErrorTask;
 
 export interface OnResolveContext {
   req: LegacyRequest;
-  res?: Resource;
+  res?: ResolveResource;
 }
 
 /** @deprecated Use the correctly spelled OnResolveContext instead. */
@@ -209,3 +220,32 @@ export interface Events {
   onError: (handler: EventOnError) => void;
   onDone: (handler: EventOnDone) => void;
 }
+
+export type OptionsChangeContext = {
+  req: Request;
+  file: FileInfo & { options: DownloadSetting[] };
+  options: Record<string, DownloadValue | null>;
+};
+
+export type ResourceOptionsChangeContext = {
+  /** Snapshot of the original resolve request. */
+  req: Request;
+  res: Resource;
+  options: Record<string, DownloadValue | null>;
+};
+
+export type FilePreview = Partial<
+  Pick<FileInfo, 'name' | 'options' | 'size' | 'sizeEstimated' | 'thumbnail'>
+>;
+
+export type ResolveFile = FileInfo & {
+  onOptionsChange?: (ctx: OptionsChangeContext) => FilePreview | Promise<FilePreview>;
+};
+
+export type ResourcePreview = Partial<Omit<Resource, 'files' | 'size'>> & { files?: ResolveFile[] };
+
+export type ResolveResource = Omit<Resource, 'files'> & {
+  files: ResolveFile[];
+  /** Called once for a global edit. Return the complete new file list when changing membership. */
+  onOptionsChange?: (ctx: ResourceOptionsChangeContext) => ResourcePreview | Promise<ResourcePreview>;
+};

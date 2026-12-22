@@ -1,10 +1,13 @@
 ---
 
 name: gopeed-dev
-description: Build or update Gopeed JavaScript download extensions, install and verify them through a connected Gopeed MCP server, or integrate applications and scripts with Gopeed's REST API. Use for requests such as parsing album links, sending URLs to Gopeed, or displaying download progress.
+description: Build or update Gopeed JavaScript download extensions, convert or merge media with Gopeed's FFmpeg runtime, add browser download buttons, global resource previews and per-file options, install and verify extensions over MCP, or integrate clients with Gopeed's REST API.
 ---
 
-For code that runs inside Gopeed to recognize a URL, produce files or handle task events, follow [extension development](references/extension.md). For an application that sends requests to Gopeed, follow [REST integration](references/rest.md). A browser extension that sends the current tab to Gopeed uses the REST workflow. Combine both workflows when the application needs a new site resolver.
+- For a site resolver, task event or persistent extension settings (including multi-select), follow [extension development](references/extension.md).
+- For audio extraction, transcoding, merging separate tracks, SRT subtitles or chapters, use the [media runtime](references/media.md). Check the target Gopeed host's capabilities before choosing an output.
+- For manifest-level `browser.anchors`, a dynamic DOM target or global file-list changes or a choice such as quality or subtitles in the browser or native file tree, read [browser anchors and download options](references/anchors.md). Check host and SDK support before using the file-level `onOptionsChange` callback for live previews.
+- For an application or browser extension that calls Gopeed directly, follow [REST integration](references/rest.md). Combine the two sides when testing a resolver through a client.
 
 When the user wants to install or verify an extension in a running instance, reuse the agent's Gopeed MCP connection. For first-time setup or missing extension tools, follow [Connect to Gopeed over MCP](references/extension.md#connect-to-gopeed-over-mcp). REST clients connect directly to the instance's REST API.
 

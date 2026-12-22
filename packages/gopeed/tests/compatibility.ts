@@ -11,7 +11,7 @@ import type {
 } from '../types/events';
 
 // Shared REST/resource request data must still accept plain object literals.
-const request: Request = { url: 'https://example.com/file', labels: { source: 'test' } };
+const request: Request = { url: 'https://example.com/file', extra: null, labels: { source: 'test' } };
 
 const legacyResolveHandler = async (ctx: OnResovleContext): Promise<void> => {
   const correctlySpelled: OnResolveContext = ctx;
