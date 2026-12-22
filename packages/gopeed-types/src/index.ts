@@ -848,8 +848,26 @@ export interface AnchorMount {
   offset?: { x: number; y: number };
 }
 
+export type AnchorExtract = {
+  /** Defaults to target, relative to the current row for nested fields. */
+  scope?: 'target' | 'document';
+  closest?: string;
+  selector?: string;
+  all?: boolean;
+  required?: boolean;
+} & (
+  | { attribute: 'href' | 'src' | 'title' | 'id' | 'name' | 'aria-label' | `data-${string}`; text?: never; fields?: never }
+  | { text: true; attribute?: never; fields?: never }
+  | { fields: Record<string, AnchorExtract>; text?: never; attribute?: never }
+);
+
 /** Browser button configuration declared in an extension manifest. */
 export interface AnchorButton {
+  /** Direct by default. Options opens a compact editor for a single file, otherwise a picker. */
+  mode?: 'direct' | 'options' | 'picker';
+  extract?: Record<string, AnchorExtract>;
+  /** Templates for req.labels. Arrays and objects are encoded as JSON strings. */
+  labels?: Record<string, string>;
   /** Unique in this extension’s browser.anchors. Available to the resolver as ctx.req.browser?.anchor?.id. */
   id: string;
   /** Plain text next to the Gopeed icon. Omit for an icon-only button. */
@@ -885,7 +903,7 @@ export interface BrowserAnchor extends AnchorButton {
   excludeUrls?: string[];
 }
 
-/** Browser actions require an onResolve URL rule in this extension. */
+/** Browser actions require an onResolve URL or label rule in this extension. */
 export interface ExtensionBrowser {
   anchors?: BrowserAnchor[];
 }
