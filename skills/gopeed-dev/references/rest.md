@@ -2,7 +2,7 @@
 
 Use the application's HTTP/configuration conventions. For JS and TS use `@gopeed/rest` and `@gopeed/types`. Other languages can use the version-matched [OpenAPI specification](https://github.com/GopeedLab/gopeed-js/blob/main/packages/gopeed-openapi/swagger.json).
 
-Resolve the URL first so matching extensions run. Use the application's picker for `selectFiles`. Return the selected zero-based indexes in the original `res.files` order, or an empty array on cancel.
+For a complete list, resolve the URL first so matching extensions run. For a lazy-capable client, start with [directory listings](#directory-listings). Use the application's picker for `selectFiles`. Return the selected zero-based indexes in the original `res.files` order, or an empty array on cancel.
 
 ```js
 import Client from '@gopeed/rest';
@@ -45,9 +45,9 @@ Only an anchor that declares `cookies: true` may request applicable cookies on a
 
 Keep credentials and the original requests in the browser background. Give the picker display data and row indexes. On confirmation, call `createTaskBatch` with one entry per checked file. Preserve each original `req`, write effective selections to `req.extension.options`, and set `opts.name` to the confirmed name. Check existing tasks before retrying an interrupted submission.
 
-### Preview edits in draft #1723
+### Preview edits
 
-Use `client.updateResolveOptions(input)` and `client.releasePreview(previewId)` with the [preview endpoints](https://github.com/GopeedLab/gopeed/blob/codex/extension-download-options-rfc/_docs/extension-download-options.md#预览更新协议) only on hosts that support them. Static results need no callback round trip. The temporary `previewId` is independent of a task creation `rid`. Keep it with the current connection and picker.
+Use `client.updateResolveOptions(input)` and `client.releasePreview(previewId)` with the [preview endpoints](https://github.com/GopeedLab/gopeed/blob/main/_docs/extension-download-options.md#预览更新协议) only on hosts that support them. Static results need no callback round trip. The temporary `previewId` is independent of a task creation `rid`. Keep it with the current connection and picker.
 
 - For edits, send `POST /api/v1/resolve/options` with `{ previewId, batch, files: [{ index, overrides }] }`. Send the current batch and per-row overrides together for affected rows. Functions stay in Gopeed.
 - On a batch edit send all row overrides. If `data.res` is present, replace the tree and its requests. Transfer checks and overrides with `data.previousIndexes[newIndex]` (`-1` for new rows). Never forward requests to page scripts.
@@ -58,8 +58,24 @@ Use a local HTTP fixture to check the action the user will perform, the headers 
 
 ## Directory listings
 
-[Draft #1804](https://github.com/GopeedLab/gopeed/pull/1804) shares one preview across all loaded directories. The host retains `loadFiles` callbacks. Carry the preview and directory identifiers for expansion. Use stable file indexes for `onOptionsChange` updates even when two directories contain a file at the same local position. Release both kinds of callbacks together. Check the target host's directory API before using this proposal.
+Opt in with `client.resolve({ req }, { supportsLazyFiles: true })` on a compatible host. A normal call still expects complete files. See [lazy files](lazy-files.md#client-workflow) for the first page, `loadFiles`, `loadSelection`, previews and cleanup. Preserve the browser anchor and extension identity in the request when resolving a button.
+
+## Update settings safely
+
+Use `client.patchConfig(patch)` (`PATCH /api/v1/config`) for targeted edits on hosts with [partial updates](https://github.com/GopeedLab/gopeed/pull/1872). The host merges objects against the latest config and preserves explicit `false`, `0` and empty strings. Nested `null` removes a member. Each `protocolConfig` value must be an object. Top-level nulls are invalid.
+
+```js
+await client.patchConfig({ archive: { autoExtract: true }, extra: { obsolete: null } });
+```
+
+Arrays are replaced in full. When editing one HTTP header rule, preserve the other rules and their order. A rule has `{ pattern: '*.example.org', headers: { 'X-Source': 'app' } }`. Later matches win by case-insensitive header name. Explicit request headers take precedence. Only new HTTP(S) requests use changes. Use `httpHeaderRules: []` only to clear the rules.
+
+For manifest passwords, see [persistent settings](extension.md#persistent-settings-and-per-download-choices). Do not copy masked credentials into a download request.
+
+## Inspect a failure or stop seeding
+
+Use `client.getTask(id)` to read an optional persisted `error.code` and `error.detail`. Keep untrusted error details out of logs that might expose credentials. Use `client.finishTask(id)` (`PUT /api/v1/tasks/{id}/finish`) to stop seeding a completed torrent. The task keeps its files, counters and done state. Repeating the call is safe. Unfinished tasks and unsupported protocols return errors.
 
 ## Multi-select preferences
 
-On hosts supporting [draft #1723](https://github.com/GopeedLab/gopeed/pull/1723), `updateExtensionSettings(identity, { settings: { subs: ['zh', 'en'], tracks: [0, 2] } })` updates only those persistent keys. Check each field's `multiple` and `options` before sending an array. Preserve number types, omit unrelated settings and use `[]` to clear optional selections. A single download uses `req.extension.options` and leaves persistent settings untouched.
+On hosts supporting [Gopeed #1723](https://github.com/GopeedLab/gopeed/pull/1723), `updateExtensionSettings(identity, { settings: { subs: ['zh', 'en'], tracks: [0, 2] } })` updates only those persistent keys. Check each field's `multiple` and `options` before sending an array. Preserve number types, omit unrelated settings and use `[]` to clear optional selections. A single download uses `req.extension.options` and leaves persistent settings untouched.

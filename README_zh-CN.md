@@ -73,7 +73,7 @@ gopeed.events.onResolve((ctx) => {
 
 ## 配套 Skill
 
-`gopeed-dev` 是 Gopeed SDK 的配套 Skill，提供扩展开发和 REST API 接入指引。
+`gopeed-dev` 是 Gopeed SDK 的配套 Skill。[文件列表懒加载](skills/gopeed-dev/references/lazy-files.md) 用网盘举例，分别演示分层、分页和两者结合的写法。[REST 接入指南](skills/gopeed-dev/references/rest.md) 还介绍了局部更新配置、按域名设置 HTTP 请求头、读取任务失败原因和停止做种。
 
 ```sh
 npx skills add GopeedLab/gopeed-js

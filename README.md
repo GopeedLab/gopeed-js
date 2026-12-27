@@ -73,6 +73,8 @@ gopeed.events.onResolve((ctx) => {
 
 ## Companion Skill
 
+See [lazy file lists](skills/gopeed-dev/references/lazy-files.md) to browse a repository or cloud drive by directory and page. The [REST workflow](skills/gopeed-dev/references/rest.md) covers configuration patches, HTTP header rules, task failures and stopping seeding.
+
 `gopeed-dev` is the Gopeed SDK’s companion skill for extension development and REST API integration. See [browser anchors and per-file options](skills/gopeed-dev/references/anchors.md) for a resolver that offers different actions on one page and shares a quality picker with the native app.
 
 ```sh

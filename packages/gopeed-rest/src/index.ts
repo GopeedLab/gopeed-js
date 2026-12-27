@@ -1,4 +1,6 @@
 import type {
+  CompleteResolveResult,
+  ConfigPatch,
   CreateResolve,
   CreateTaskBatch,
   CreateTaskBatchResult,
@@ -7,14 +9,18 @@ import type {
   DownloaderStoreConfig,
   Extension,
   InstallExtension,
+  LoadFilesInput,
+  LoadSelectionInput,
   MirrorCandidates,
   MirrorRequest,
   PatchTask,
   PreviewInput,
   PreviewOutput,
+  PreviewPage,
   Protocol,
   ResolveResult,
   Result,
+  SelectedPage,
   ServerInfo,
   SwitchExtension,
   Task,
@@ -25,6 +31,11 @@ import type {
   UpdateCheckExtensionResp,
   UpdateExtensionSettings,
 } from '@gopeed/types';
+
+export interface ResolveOptions {
+  /** Opt in only if the client handles both complete lists and lazy previews. */
+  supportsLazyFiles?: boolean;
+}
 
 export interface RestRequest {
   method: string;
@@ -73,10 +84,37 @@ class Client {
   // ========== Resolve ==========
 
   /** Resolve normally, or specify identity to use only one extension. */
-  public async resolve(request: CreateResolve): Promise<ResolveResult> {
+  public resolve(
+    request: CreateResolve,
+    options?: { supportsLazyFiles?: false },
+  ): Promise<CompleteResolveResult>;
+  public resolve(request: CreateResolve, options?: ResolveOptions): Promise<ResolveResult>;
+  public async resolve(request: CreateResolve, options?: ResolveOptions): Promise<ResolveResult> {
     if (request.req.browser?.anchor && !request.req.extension?.identity)
       throw new TypeError('A browser anchor requires identity');
-    return this.request('POST', '/api/v1/resolve', { data: request });
+    if (!options?.supportsLazyFiles) return this.request('POST', '/api/v1/resolve', { data: request });
+    const result = await this.request<ResolveResult>('POST', '/api/v1/resolve', {
+      query: new URLSearchParams({ supportsLazyFiles: 'true' }),
+      data: request,
+    });
+    const res = result?.res;
+    if (res?.lazyFiles !== undefined) {
+      if (!result.previewId || result.id !== '' || res.files != null || !Array.isArray(res.lazyFiles?.items))
+        throw new ApiError(1000, 'Invalid lazy file preview');
+    } else if (!Array.isArray(res?.files)) {
+      throw new ApiError(1000, 'Missing resolved file list');
+    }
+    return result;
+  }
+
+  /** Read one folder page. The first root page is already in res.lazyFiles. */
+  public loadFiles(input: LoadFilesInput): Promise<PreviewPage> {
+    return this.request('POST', '/api/v1/resolve/files', { data: input });
+  }
+
+  /** Start a selection walk at download time or continue with its nextCursor. */
+  public loadSelection(input: LoadSelectionInput): Promise<SelectedPage> {
+    return this.request('POST', '/api/v1/resolve/selection', { data: input });
   }
 
   public updateResolveOptions(data: PreviewInput): Promise<PreviewOutput> {
@@ -230,6 +268,11 @@ class Client {
     });
   }
 
+  /** Stop seeding a completed task. Its files, counters and done state are preserved. */
+  public finishTask(id: string): Promise<void> {
+    return this.request('PUT', `/api/v1/tasks/${encodeURIComponent(id)}/finish`);
+  }
+
   /**
    * Delete a task
    * @param id - Task id
@@ -279,6 +322,11 @@ class Client {
     });
   }
 
+  /** Merge changed fields into the latest configuration, replacing supplied arrays in full. */
+  public patchConfig(patch: ConfigPatch): Promise<void> {
+    return this.request('PATCH', '/api/v1/config', { data: patch });
+  }
+
   // ========== Extensions ==========
 
   /**
@@ -312,7 +360,7 @@ class Client {
   /**
    * Update settings of an extension
    * @param identity - Extension identity
-   * @param settings - Key-value settings map
+   * @param settings - Changed keys only. Resending the password mask preserves the current value.
    */
   public async updateExtensionSettings(identity: string, settings: UpdateExtensionSettings): Promise<void> {
     await this.request('PUT', `/api/v1/extensions/${encodeURIComponent(identity)}/settings`, {

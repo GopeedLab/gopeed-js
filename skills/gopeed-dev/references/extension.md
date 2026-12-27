@@ -4,7 +4,7 @@ Start with the target URL, expected filenames and the event that owns the change
 
 For new projects, run `pnpm create gopeed-ext album --template vanilla` for plain scripts, or use `--template rspack` for TypeScript or bundled npm dependencies. Enter the generated `gopeed-extension-album` directory. Its manifest already names the project. Set the URL match rule and point the script entry at the built file. Keep the project directory when installing in development mode.
 
-For page buttons, the proposed `loadFiles`, `res.onOptionsChange` and `file.onOptionsChange` callbacks, or static per-file choices, use [browser anchors and download options](anchors.md). Ordinary CLI and MCP resolution exercise the pasted-URL branch. Test browser activation separately.
+For directories or pagination, see [lazy file lists](lazy-files.md). For page buttons, resource replacement, file previews or static choices, use [browser anchors and download options](anchors.md). Ordinary CLI and MCP resolution exercise the pasted-URL branch. Test browser activation separately.
 
 Adapt the generated Node test to the user's sample. Run `pnpm install` and `pnpm test`. The Rspack template builds before testing. Use `createTestHost({ extensionDir, binaryPath })` for a local CLI or `version` for a particular release. Assert filenames, relative paths and relevant bytes. A successful HTTP fallback can otherwise look like a passing resolver. For Blob downloads pass the original URL to `host.download()` so resolution and download share a process.
 
@@ -12,7 +12,9 @@ For generated audio or video, see [media conversion, subtitles and chapters](med
 
 ## Persistent settings and per-download choices
 
-Check the target host for [multi-select support in draft #1723](https://github.com/GopeedLab/gopeed/pull/1723). A manifest setting and a file option use the same `type`, `options`, `multiple`, `required` and `value` fields. Use a boolean for a switch. For several languages or tracks, use a string or number with declared candidates and `multiple: true`.
+For a saved credential, declare a single manifest field such as `{ "name": "token", "title": "Access token", "type": "password" }`. The extension reads the actual string via `gopeed.settings.token`. REST and MCP return `********` for a configured password. Omit unchanged keys when updating settings. The mask preserves the old value. Keep passwords out of logs, labels, per-download fields and example values.
+
+Check the target host for [multi-select support in Gopeed #1723](https://github.com/GopeedLab/gopeed/pull/1723). A manifest setting and a file option use the same `type`, `options`, `multiple`, `required` and `value` fields. Use a boolean for a switch. For several languages or tracks, use a string or number with declared candidates and `multiple: true`.
 
 ```json
 {
@@ -52,7 +54,7 @@ Use the returned identity with `get_extension` to verify the version and enabled
 
 ## Download resolved files over MCP
 
-When a download is requested, call `resolve_task` first so matching extensions can run. Inspect its result before calling `create_task`.
+For a lazy-only resolver, verify through a client supporting the [preview session](lazy-files.md#client-workflow). For complete results, when a download is requested, call `resolve_task` first so matching extensions can run. Inspect its result before calling `create_task`.
 
 - With a nonempty `id`, pass it as `rid`. For a multi-file BitTorrent resource, put the selected original zero-based indexes from `res.files` in `opts.selectFiles`.
 - With an empty or absent ID, call `create_task` once per selected independent file with `{ req: file.req, opts: { name: file.name } }`. Preserve the full request, including `extra: null` and any labels. Two files with the same URL may rely on different labels in `onStart`. Rebuilding the request from its URL loses that distinction and skips resolution.

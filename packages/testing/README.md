@@ -2,6 +2,8 @@
 
 Run an extension against the Gopeed CLI from a Node.js test. Install the package with `pnpm add -D @gopeed/testing`. Build any bundled scripts referenced by your manifest before creating the host.
 
+Each CLI resolve returns a complete listing. To test a multi-request lazy preview, use a compatible running host and the [REST client](../gopeed-rest/README.md#browse-a-large-folder).
+
 ```js
 import assert from 'node:assert/strict';
 import test from 'node:test';
