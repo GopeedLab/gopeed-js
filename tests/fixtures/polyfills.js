@@ -7,6 +7,7 @@ import { PassThrough } from 'node:stream';
 import { parse, URL, URLSearchParams } from 'node:url';
 import vm from 'node:vm';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import getAsyncGeneratorFunction from 'async-generator-function';
 import { URL as PlainURL } from 'url';
 
 gopeed.events.onResolve(async (ctx) => {
@@ -19,6 +20,7 @@ gopeed.events.onResolve(async (ctx) => {
   target.addEventListener('probe', () => events++);
   target.dispatchEvent(new Event('probe'));
   const checks = [
+    getAsyncGeneratorFunction() === false,
     stream.read().toString() === 'chunk',
     events === 1,
     path.join('a', 'b') === 'a/b',

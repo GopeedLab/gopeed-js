@@ -1,6 +1,6 @@
 # Browser anchors and download options
 
-Check the target Gopeed host, browser extension and SDK for [draft #1723](https://github.com/GopeedLab/gopeed/pull/1723) support. A resolver can offer download choices even without a browser button. Keep ordinary URL resolution working.
+Check the target Gopeed host, browser extension and SDK for [Gopeed #1723](https://github.com/GopeedLab/gopeed/pull/1723) support. A resolver can offer download choices even without a browser button. Keep ordinary URL resolution working.
 
 ## Add browser buttons
 
@@ -104,7 +104,7 @@ Use a boolean for an inline switch, a single candidate list for a select menu, a
 
 ## Preview changes to a resource
 
-Use `res.options` for global controls. The initial tree comes from `onResolve`. On a global edit Gopeed calls `res.onOptionsChange({ req, res, options })` once with the resolve request, current resource and values keyed by name. A matching field on a file receives a compatible batch value unless overridden. A global-only field stays in the preview. No per-file callback is invoked automatically during a resource callback.
+For a complete file list, use `res.options` for global controls. The initial tree comes from `onResolve`. On a global edit Gopeed calls `res.onOptionsChange({ req, res, options })` once with the resolve request, current resource and values keyed by name. A matching field on a file receives a compatible batch value unless overridden. A global-only field stays in the preview. No per-file callback is invoked automatically during a resource callback.
 
 ```js
 ctx.res = {
@@ -120,7 +120,7 @@ Give each file a stable, unique `key` when its path or name may change. Omit `fi
 
 ## Preview changes to a file
 
-[Draft #1723](https://github.com/GopeedLab/gopeed/blob/codex/extension-download-options-rfc/_docs/extension-download-options.md#文件选项回调) defines an optional `file.onOptionsChange` in the object returned by `onResolve`. Check that the target SDK and host implement the callback protocol before using this example. Keep static settings when they suffice. No additional manifest event is needed.
+[Gopeed #1723](https://github.com/GopeedLab/gopeed/blob/main/_docs/extension-download-options.md#文件选项回调) defines an optional `file.onOptionsChange` in the object returned by `onResolve`. Check that the target SDK and host implement the callback protocol before using this example. Keep static settings when they suffice. No additional manifest event is needed.
 
 For an audio-only switch and quality selector, the example below returns the fields that should be visible together. Pass an independent request. When `req.extension.options.audioOnly` is true, the start handler must deliver audio matching the previewed `.m4a` filename. Use the site's M4A source when available. Otherwise, see [media conversion](media.md) for extracting audio with `ffmpeg.convert` when the task starts. Keep media processing out of the preview callback.
 
@@ -158,25 +158,7 @@ function lesson(part, req, quality) {
 
 ## Load one directory at a time
 
-The [separate lazy directory proposal](https://github.com/GopeedLab/gopeed/pull/1804) lets a resolver return either `files` or `loadFiles`. Check host support first. Use `files` for a complete list. The lazy variant returns direct children and defers each nested listing until expansion.
-
-```js
-gopeed.events.onResolve(async (ctx) => {
-  const root = await api.getRoot(ctx.req.url);
-  ctx.res = { name: root.name, loadFiles: () => list(root.id) };
-});
-
-async function list(parentId) {
-  const entries = await api.list(parentId);
-  return entries.map((item) =>
-    item.isDirectory
-      ? { name: item.name, loadFiles: () => list(item.id) }
-      : { name: item.name, req: { url: item.downloadUrl } },
-  );
-}
-```
-
-Supply the site's `api.getRoot` and `api.list`. Directory names and file names are single path components. Each file may carry `options` and `onOptionsChange`. The host manages one preview for the tree and keeps a stable file index for each loaded entry. Editing a setting updates the file without loading the directory again. Check a folder to enumerate its subtree. Verify that siblings remain untouched and relative paths survive task creation.
+For a repository or cloud drive, choose `mode: "picker"`. Support ordinary links in the same resolver. Follow [lazy directories and paged file lists](lazy-files.md) for the single root callback, independent cursors and download-time traversal. Only complete lists support resource replacement.
 
 ## Verify both paths
 

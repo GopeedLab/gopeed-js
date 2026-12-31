@@ -131,3 +131,80 @@ test('update file previews and release independently from the resolve ID', async
     { method: 'DELETE', path: '/api/v1/resolve/preview/a%2Fb', data: undefined },
   ]);
 });
+
+test('opt in on resolve, browse one page, then walk checked folders at download time', async () => {
+  const calls = [];
+  const request = { req: { url: 'https://example.org/album' } };
+  const folder = { name: 'photos', folderId: 'd1' };
+  const file = { name: 'a.jpg', index: 0, path: 'photos', req: { url: 'https://example.org/a.jpg' } };
+  const full = { id: 'r', res: { files: [] } };
+  const root = { items: [folder], nextCursor: 'root-2' };
+  const results = [
+    full,
+    full,
+    { id: '', previewId: 'p', res: { files: null, lazyFiles: root } },
+    { items: [file], nextCursor: 'child-2' },
+    { items: [] },
+    { items: [] },
+    { files: [], nextCursor: 'selection-2' },
+    { files: [file] },
+    null,
+  ];
+  const client = new Client({
+    transport: async (request) => {
+      calls.push(request);
+      return { code: 0, data: results.shift(), msg: '' };
+    },
+  });
+  assert.deepEqual(await client.resolve(request, { supportsLazyFiles: false }), full);
+  const options = { supportsLazyFiles: true };
+  assert.deepEqual(await client.resolve(request, options), full);
+  const { previewId, res } = await client.resolve(request, options);
+  const { folderId } = res.lazyFiles.items[0];
+  const page = await client.loadFiles({ previewId, folderId });
+  assert.equal(page.items[0].index, 0);
+  await client.loadFiles({ previewId, folderId, cursor: page.nextCursor });
+  await client.loadFiles({ previewId, cursor: res.lazyFiles.nextCursor });
+  const selection = {
+    root: true,
+    folders: [{ folderId, selected: false }],
+    files: [{ index: 0, selected: true }],
+  };
+  const step = await client.loadSelection({ previewId, selection });
+  assert.deepEqual(step.files, []);
+  const last = await client.loadSelection({ previewId, cursor: step.nextCursor });
+  assert.deepEqual(last, { files: [file] });
+  await client.releasePreview(previewId);
+  const base = '/api/v1/resolve';
+  assert.deepEqual(
+    calls.map(({ method, path, data }) => [method, path, data]),
+    [
+      ['POST', base, request],
+      ['POST', base + '?supportsLazyFiles=true', request],
+      ['POST', base + '?supportsLazyFiles=true', request],
+      ['POST', base + '/files', { previewId, folderId }],
+      ['POST', base + '/files', { previewId, folderId, cursor: 'child-2' }],
+      ['POST', base + '/files', { previewId, cursor: 'root-2' }],
+      ['POST', base + '/selection', { previewId, selection }],
+      ['POST', base + '/selection', { previewId, cursor: 'selection-2' }],
+      ['DELETE', base + '/preview/p', undefined],
+    ],
+  );
+});
+
+test('reject invalid preview shapes and preserve host errors when loading pages', async () => {
+  const request = { req: { url: 'https://example.org/album' } };
+  const lazyFiles = { items: [] };
+  for (const data of [
+    { id: '', res: { lazyFiles } },
+    { id: '', previewId: 'p', res: { lazyFiles, files: [] } },
+    { id: '', previewId: 'p', res: { lazyFiles: {} } },
+    { id: '', res: {} },
+  ]) {
+    const client = new Client({ transport: async () => ({ code: 0, msg: '', data }) });
+    await assert.rejects(client.resolve(request, { supportsLazyFiles: true }), ApiError);
+  }
+  const client = new Client({ transport: async () => ({ code: 2001, msg: 'preview expired' }) });
+  await assert.rejects(client.loadFiles({ previewId: 'p' }), (e) => e instanceof ApiError && e.code === 2001);
+  await assert.rejects(client.loadSelection({ previewId: 'p', cursor: 's' }), /preview expired/);
+});

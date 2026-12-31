@@ -209,15 +209,7 @@ export interface Request {
   skipVerifyCert?: boolean;
 }
 
-/**
- * File info
- * @example {
- *  "name": "file.mp4",
- *  "path": "",
- *  "size": 1024
- * }
- */
-export interface FileInfo {
+interface FileMetadata {
   /** Stable identity across resource replacements. Defaults to path + name. */
   key?: string;
   /** Show an approximate byte count. Never use it as an exact transfer length. */
@@ -231,6 +223,21 @@ export interface FileInfo {
    */
   name: string;
   /**
+   * File creation time
+   */
+  ctime?: string;
+}
+
+/**
+ * File info
+ * @example {
+ *  "name": "file.mp4",
+ *  "path": "",
+ *  "size": 1024
+ * }
+ */
+export interface FileInfo extends FileMetadata {
+  /**
    * File path, relative to the resource, e.g. "path/to"
    */
   path: string;
@@ -238,10 +245,6 @@ export interface FileInfo {
    * File size(byte)
    */
   size: number;
-  /**
-   * File creation time
-   */
-  ctime?: string;
   /**
    * Specify the request for this file
    */
@@ -252,6 +255,13 @@ export interface FileInfo {
  * Resource info resolved from a request, can contain multiple files
  */
 export interface Resource {
+  /** Initial expansion depth. Direct children of the root are level one.
+   * @isInt
+   * @minimum 1
+   */
+  initialLevel?: number;
+  /** @ignore */
+  lazyFiles?: never;
   /** Preview-only global fields and batch preferences for compatible file fields. */
   options?: DownloadSetting[];
   /**
@@ -273,15 +283,115 @@ export interface Resource {
   hash?: string;
 }
 
-export interface ResolveResult {
-  previewId?: string;
+interface ResolveMetadata {
   /** Provider of resource options, for grouping controls across resolved links. */
   extensionIdentity?: string;
   extensionTitle?: string;
   suggestedDownloadDir?: string;
+}
+
+export interface CompleteResolveResult extends ResolveMetadata {
   /** Pass a nonempty ID as rid. For an empty ID, use each selected file's complete req. */
   id: string;
+  /** Complete lists with dynamic options can also have a preview. */
+  previewId?: string;
   res: Resource;
+}
+
+export interface PreviewFolder {
+  name: string;
+  /** Opaque directory reference scoped to this preview. */
+  folderId: string;
+  /** @ignore */
+  index?: never;
+  /** @ignore */
+  req?: never;
+}
+
+export interface PreviewFile extends FileMetadata {
+  /** Stable within the preview, including selection pages. Zero is a valid index.
+   * @isInt
+   * @minimum 0
+   */
+  index: number;
+  req: Request;
+  /** Relative to the resource root. May be omitted at the root. */
+  path?: string;
+  size?: number;
+  /** @ignore */
+  folderId?: never;
+}
+
+export interface PreviewPage {
+  items: (PreviewFolder | PreviewFile)[];
+  /** Pass back with the same preview and directory, even when items is empty. */
+  nextCursor?: string;
+}
+
+export interface LazyResource {
+  name?: string;
+  options?: DownloadSetting[];
+  /** Positive initial expansion depth. Defaults to one.
+   * @isInt
+   * @minimum 1
+   */
+  initialLevel?: number;
+  /** Root page already loaded by resolve. */
+  lazyFiles: PreviewPage;
+  /** Some hosts serialize an absent list as null. */
+  files?: null;
+  /** Legacy resource metadata. The total of unloaded files is unknown. */
+  size?: number;
+  range?: boolean;
+  hash?: string;
+}
+
+export interface LazyResolveResult extends ResolveMetadata {
+  /** Lazy files have independent requests. Never use a resolve ID for them. */
+  id: '';
+  previewId: string;
+  res: LazyResource;
+}
+
+/** Check res.lazyFiles to distinguish lazy listings from complete file lists. */
+export type ResolveResult = CompleteResolveResult | LazyResolveResult;
+
+export interface LoadFilesInput {
+  previewId: string;
+  /** Omit for the root. Use the host's folder reference, not a provider id. */
+  folderId?: string;
+  /** Omit for the first page of the requested folder. */
+  cursor?: string;
+}
+
+/** Only send exceptions to the inherited selection. Omitted root defaults to false. */
+export interface TreeSelection {
+  root?: boolean;
+  folders?: { folderId: string; selected: boolean }[];
+  files?: { index: number; selected: boolean }[];
+}
+
+export interface StartSelection {
+  previewId: string;
+  selection: TreeSelection;
+  /** @ignore */
+  cursor?: never;
+}
+
+export interface ContinueSelection {
+  previewId: string;
+  /** Use the selection cursor, independent of directory pagination. */
+  cursor: string;
+  /** @ignore */
+  selection?: never;
+}
+
+export type LoadSelectionInput = StartSelection | ContinueSelection;
+
+export interface SelectedPage {
+  files: PreviewFile[];
+  /** Continue until omitted, including when this step returned no files. */
+  nextCursor?: string;
 }
 
 /**
@@ -361,7 +471,16 @@ export interface TaskProgress {
   multiPartIsFirst?: boolean;
 }
 
+export interface TaskError {
+  /** Stable error code. */
+  code: string;
+  /** Original error message from the host. */
+  detail: string;
+}
+
 export interface Task {
+  /** Persisted failure, when available. Read it with getTask. */
+  error?: TaskError;
   group?: { id: string; name: string; path: string; createdAt: string };
   needsPreparation?: boolean;
   parentId?: string;
@@ -700,11 +819,27 @@ export interface ArchiveConfig {
   deleteAfterExtract?: boolean;
 }
 
-/**
- * Downloader global configuration (storable)
- */
-export interface DownloaderStoreConfig {
-  api?: { enable: boolean; mcpEnable: boolean; network: string; address: string; token: string };
+export interface HttpHeaderRule {
+  /** Host, origin or URL pattern, for example *.example.org or https://example.org/files/*. */
+  pattern: string;
+  /** Later matches override earlier ones by case-insensitive name. Explicit request headers win. */
+  headers: HttpHeader;
+}
+
+export interface ApiServerConfig {
+  enable: boolean;
+  mcpEnable: boolean;
+  network: string;
+  address: string;
+  token: string;
+}
+
+export interface GithubMirrorConfig {
+  enabled: boolean;
+  mirrors: { type: string; url: string; isBuiltIn?: boolean; isDeleted?: boolean }[];
+}
+
+interface ConfigValues {
   categories?: {
     name: string;
     path: string;
@@ -715,10 +850,8 @@ export interface DownloaderStoreConfig {
   }[];
   autoCategorize?: boolean;
   autoStartTasks?: boolean;
-  githubMirror?: {
-    enabled: boolean;
-    mirrors: { type: string; url: string; isBuiltIn?: boolean; isDeleted?: boolean }[];
-  };
+  autoDeleteMissingFileTasks?: boolean;
+  extra?: { [key: string]: unknown };
   /**
    * Default directory to save downloaded files
    */
@@ -727,14 +860,17 @@ export interface DownloaderStoreConfig {
    * Maximum number of concurrent downloads
    */
   maxRunning?: number;
+}
+
+/** Downloader configuration returned by GET and used for PUT. */
+export interface DownloaderStoreConfig extends ConfigValues {
+  api?: ApiServerConfig;
+  githubMirror?: GithubMirrorConfig;
+  httpHeaderRules?: HttpHeaderRule[] | null;
   /**
    * Protocol-specific configuration (keyed by protocol name, e.g. "http", "bt")
    */
   protocolConfig?: { [protocol: string]: unknown };
-  /**
-   * Extra configuration
-   */
-  extra?: { [key: string]: unknown };
   /**
    * Global proxy configuration
    */
@@ -755,10 +891,34 @@ export interface DownloaderStoreConfig {
    * Archive extraction configuration
    */
   archive?: ArchiveConfig;
-  /**
-   * Automatically delete tasks whose files are missing on disk
-   */
-  autoDeleteMissingFileTasks?: boolean;
+}
+
+/** PATCH merges objects into the latest config and replaces arrays. Only nested members may be deleted with null. */
+export interface ConfigPatch extends ConfigValues {
+  api?: {
+    enable?: boolean | null;
+    mcpEnable?: boolean | null;
+    network?: string | null;
+    address?: string | null;
+    token?: string | null;
+  };
+  githubMirror?: { enabled?: boolean | null; mirrors?: GithubMirrorConfig['mirrors'] | null };
+  /** Replaces all header rules. Use an empty array to clear them. */
+  httpHeaderRules?: HttpHeaderRule[];
+  /** Each protocol patch must be an object. */
+  protocolConfig?: { [protocol: string]: { [key: string]: unknown } };
+  proxy?: {
+    enable?: boolean | null;
+    system?: boolean | null;
+    scheme?: string | null;
+    host?: string | null;
+    usr?: string | null;
+    pwd?: string | null;
+  };
+  webhook?: { enable?: boolean | null; urls?: string[] | null };
+  script?: { enable?: boolean | null; paths?: string[] | null };
+  autoTorrent?: { enable?: boolean | null; deleteAfterDownload?: boolean | null };
+  archive?: { autoExtract?: boolean | null; deleteAfterExtract?: boolean | null };
 }
 
 // ===== Extension =====
@@ -766,7 +926,8 @@ export interface DownloaderStoreConfig {
 /**
  * Extension setting type
  */
-export type SettingType = 'string' | 'number' | 'boolean';
+export type SettingType = DownloadSettingType | 'password';
+export type DownloadSettingType = 'string' | 'number' | 'boolean';
 /** Multi-select values preserve the declared string or number type. */
 export type SettingValue = string | number | boolean | string[] | number[];
 
@@ -781,20 +942,32 @@ export interface ExtensionSettingOption {
 /**
  * Extension setting definition
  */
-export interface ExtensionSetting {
+interface SettingDefinition {
   name: string;
   title: string;
   description?: string;
   required?: boolean;
-  type: SettingType;
+}
+
+export interface DownloadSetting extends SettingDefinition {
+  type: DownloadSettingType;
   /** Select any number of distinct declared string or number options. */
   multiple?: boolean;
   value?: SettingValue | null;
   options?: ExtensionSettingOption[];
 }
 
+/** Persistent extension setting. Only the extension runtime can read the original value. */
+export interface PasswordSetting extends SettingDefinition {
+  type: 'password';
+  /** Extension reads over REST and MCP return ******** when set. Sending the mask preserves it. */
+  value?: string | null;
+  multiple?: false;
+  options?: null;
+}
+
+export type ExtensionSetting = DownloadSetting | PasswordSetting;
 export type DownloadValue = SettingValue;
-export interface DownloadSetting extends ExtensionSetting {}
 
 export interface RequestExtension {
   identity?: string;

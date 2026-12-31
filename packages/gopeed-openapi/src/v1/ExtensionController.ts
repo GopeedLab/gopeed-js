@@ -43,7 +43,7 @@ export class ExtensionController extends Controller {
   }
 
   /**
-   * Update settings of an extension
+   * Send only changed settings. A password value of ******** leaves the stored value unchanged.
    * @summary Update extension settings
    * @param identity - Extension identity
    */

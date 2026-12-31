@@ -244,8 +244,68 @@ export type ResolveFile = FileInfo & {
 
 export type ResourcePreview = Partial<Omit<Resource, 'files' | 'size'>> & { files?: ResolveFile[] };
 
-export type ResolveResource = Omit<Resource, 'files'> & {
-  files: ResolveFile[];
-  /** Called once for a global edit. Return the complete new file list when changing membership. */
-  onOptionsChange?: (ctx: ResourceOptionsChangeContext) => ResourcePreview | Promise<ResourcePreview>;
-};
+/** Gopeed calls the root loader with an empty object for the first page. */
+export interface LoadFilesContext {
+  /** The id returned by the extension for this directory. Omitted for the root. */
+  folderId?: string;
+  /** The previous nextCursor from this directory. Omitted for its first page. */
+  cursor?: string;
+}
+
+interface Entry {
+  /** A single path component. Gopeed constructs the relative path. */
+  name: string;
+  path?: never;
+  initialLevel?: never;
+  files?: never;
+  loadFiles?: never;
+}
+
+export interface FolderEntry extends Entry {
+  /** Nonempty id passed back to the root loader when this directory is read. */
+  folderId: string;
+  req?: never;
+  options?: never;
+  onOptionsChange?: never;
+}
+
+export type FileEntry = Entry &
+  Omit<ResolveFile, 'path' | 'size' | 'req'> & {
+    req: Request;
+    size?: number;
+    folderId?: never;
+  };
+
+export interface FilePage {
+  /** Direct children only. A page may contain just folders, just files or both. */
+  items: (FolderEntry | FileEntry)[];
+  /** Omit at the end of this directory. An empty page may still have a next cursor. */
+  nextCursor?: string;
+}
+
+export type LoadFiles = (ctx: LoadFilesContext) => Promise<FilePage>;
+
+/** Supply all files or one root loader. Gopeed schedules expansion, paging and selected subtrees. */
+export type ResolveResource = {
+  /** Omit or leave empty to create independent tasks. */
+  name?: string;
+  /** Root is level zero. Lazy listings default to one visible level. */
+  initialLevel?: number;
+  /** Only the host produces the serialized first page. */
+  lazyFiles?: never;
+} & (
+  | (Omit<Resource, 'name' | 'files' | 'initialLevel'> & {
+      files: ResolveFile[];
+      loadFiles?: never;
+      /** Called once for a global edit. Return the complete new list when changing membership. */
+      onOptionsChange?: (ctx: ResourceOptionsChangeContext) => ResourcePreview | Promise<ResourcePreview>;
+    })
+  | {
+      loadFiles: LoadFiles;
+      files?: never;
+      /** Batch preferences also apply to files discovered later. */
+      options?: DownloadSetting[];
+      /** Plain JavaScript can supply both callbacks. Gopeed then ignores this resource callback. */
+      onOptionsChange?: never;
+    }
+);

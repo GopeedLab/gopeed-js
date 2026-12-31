@@ -29,6 +29,12 @@ module.exports = class GopeedPolyfillPlugin {
     new compiler.rspack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
       resource.request = resource.request.replace(/^node:/, '');
     }).apply(compiler);
+    // get-intrinsic imports this feature probe eagerly. Its default entry uses
+    // async generator syntax that Gopeed cannot parse, even in an unused branch.
+    new compiler.rspack.NormalModuleReplacementPlugin(
+      /^async-generator-function$/,
+      require.resolve('./modules/async-generator-function/index.js'),
+    ).apply(compiler);
     new compiler.rspack.ProvidePlugin(
       filter({
         Buffer: [require.resolve('buffer/'), 'Buffer'],

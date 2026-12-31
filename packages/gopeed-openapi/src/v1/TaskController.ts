@@ -155,6 +155,16 @@ export class UsersController extends Controller {
   }
 
   /**
+   * Stop post-download work on a completed task that supports it. Repeated calls are safe.
+   * @summary Stop seeding a completed task
+   */
+  @Security('X-Api-Token')
+  @Put('{id}/finish')
+  public async finishTask(@Path() id: string): Promise<Result<void>> {
+    return null as unknown as Result<void>;
+  }
+
+  /**
    * Continue a batch of tasks
    * @summary Continue a batch of tasks
    * @param id - Task id, can be multiple

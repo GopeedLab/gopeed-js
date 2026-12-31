@@ -37,6 +37,15 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   await client.getTaskStatus('1');
   await client.triggerProtocolJob('bt', 'refresh');
   await client.getMirrorCandidates('github', { url: 'url' });
+  const patch = {
+    maxRunning: 0,
+    api: { mcpEnable: false },
+    proxy: { host: null },
+    extra: { history: [] },
+    httpHeaderRules: [{ pattern: 'example.org', headers: { 'X-Example': '1' } }],
+  };
+  await client.patchConfig(patch);
+  await client.finishTask('bt/1');
   await client.testWebhook({ url: 'callback' });
   await client.deleteTasks([], [], [], true);
   await assert.rejects(client.getTask('missing'), (e) => e instanceof ApiError && e.code === 2001);
@@ -48,6 +57,8 @@ test('client and published OpenAPI agree on extension, task and protocol operati
     ['GET', '/api/v1/tasks/1/status', null],
     ['POST', '/api/v1/protocols/bt/jobs/refresh/trigger', null],
     ['POST', '/api/v1/mirrors/github/candidates', { url: 'url' }],
+    ['PATCH', '/api/v1/config', patch],
+    ['PUT', '/api/v1/tasks/bt%2F1/finish', null],
     ['POST', '/api/v1/webhook/test', { url: 'callback' }],
     ['DELETE', '/api/v1/tasks?force=true', null],
     ['GET', '/api/v1/tasks/missing', null],
@@ -58,7 +69,7 @@ test('client and published OpenAPI agree on extension, task and protocol operati
   const operations = Object.entries(spec.paths).flatMap(([path, obj]) =>
     Object.keys(obj).map((method) => method.toUpperCase() + ' ' + path),
   );
-  assert.equal(operations.length, 31);
+  assert.equal(operations.length, 35);
   const schemas = spec.components.schemas;
   assert.equal(schemas.BrowserAnchor.properties.tooltip.type, 'string');
   assert.equal(schemas.BrowserAnchor.properties.showIcon.type, 'boolean');
@@ -88,14 +99,43 @@ test('client and published OpenAPI agree on extension, task and protocol operati
     '#/components/schemas/DownloadValue',
   );
   assert.equal(schemas.FileInfo.properties.options.items.$ref, '#/components/schemas/DownloadSetting');
-  for (const name of ['ExtensionSetting', 'DownloadSetting']) {
-    assert.equal(schemas[name].properties.multiple.type, 'boolean');
-  }
+  const variants = (schema) => schema.anyOf.map((variant) => variant.$ref.split('/').at(-1));
+  assert.deepEqual(variants(schemas.ExtensionSetting), ['DownloadSetting', 'PasswordSetting']);
+  assert.equal(schemas.DownloadSetting.properties.multiple.type, 'boolean');
+  assert.deepEqual(schemas.PasswordSetting.properties.type.enum, ['password']);
+  assert.ok(!schemas.DownloadSettingType.enum.includes('password'));
+  assert.equal(schemas.Task.properties.error.$ref, '#/components/schemas/TaskError');
+  assert.equal(schemas.ConfigPatch.properties.proxy.properties.host.nullable, true);
+  assert.equal(schemas.ConfigPatch.properties.api.required, undefined);
+  assert.equal(
+    schemas.ConfigPatch.properties.httpHeaderRules.items.$ref,
+    '#/components/schemas/HttpHeaderRule',
+  );
+  assert.equal(schemas.ConfigPatch.properties.protocolConfig.additionalProperties.type, 'object');
   assert.equal(schemas.FileInfo.properties.title, undefined);
   assert.equal(schemas.FileInfo.properties.name.type, 'string');
-  assert.equal(schemas.ResolveResult.properties.previewId.type, 'string');
+  assert.deepEqual(variants(schemas.ResolveResult), ['CompleteResolveResult', 'LazyResolveResult']);
+  assert.equal(schemas.CompleteResolveResult.properties.previewId.type, 'string');
+  assert.ok(schemas.LazyResolveResult.required.includes('previewId'));
+  assert.ok(schemas.LazyResource.required.includes('lazyFiles'));
+  assert.equal(schemas.LazyResource.properties.initialLevel.minimum, 1);
+  assert.deepEqual(variants(schemas.PreviewPage.properties.items.items), ['PreviewFolder', 'PreviewFile']);
+  assert.equal(schemas.PreviewFile.properties.index.minimum, 0);
+  assert.ok(schemas.PreviewFile.required.includes('req'));
+  assert.deepEqual(variants(schemas.LoadSelectionInput), ['StartSelection', 'ContinueSelection']);
+  assert.deepEqual(schemas.StartSelection.required, ['previewId', 'selection']);
+  assert.deepEqual(schemas.ContinueSelection.required, ['previewId', 'cursor']);
+  assert.equal(schemas.SelectedPage.properties.files.items.$ref, '#/components/schemas/PreviewFile');
+  const flag = spec.paths['/api/v1/resolve'].post.parameters.find((p) => p.name === 'supportsLazyFiles');
+  assert.equal(flag.in, 'query');
+  assert.equal(flag.schema.default, false);
+  assert.equal(schemas.CreateResolve.properties.supportsLazyFiles, undefined);
   for (const route of [
     'POST /api/v1/resolve',
+    'POST /api/v1/resolve/files',
+    'POST /api/v1/resolve/selection',
+    'PATCH /api/v1/config',
+    'PUT /api/v1/tasks/{id}/finish',
     'GET /api/v1/tasks/{id}/status',
     'DELETE /api/v1/resolve/{id}',
     'POST /api/v1/mirrors/{provider}/candidates',

@@ -6,6 +6,96 @@
 		"requestBodies": {},
 		"responses": {},
 		"schemas": {
+			"ApiServerConfig": {
+				"properties": {
+					"enable": {
+						"type": "boolean"
+					},
+					"mcpEnable": {
+						"type": "boolean"
+					},
+					"network": {
+						"type": "string"
+					},
+					"address": {
+						"type": "string"
+					},
+					"token": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"enable",
+					"mcpEnable",
+					"network",
+					"address",
+					"token"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"GithubMirrorConfig": {
+				"properties": {
+					"enabled": {
+						"type": "boolean"
+					},
+					"mirrors": {
+						"items": {
+							"properties": {
+								"isDeleted": {
+									"type": "boolean"
+								},
+								"isBuiltIn": {
+									"type": "boolean"
+								},
+								"url": {
+									"type": "string"
+								},
+								"type": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"url",
+								"type"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"enabled",
+					"mirrors"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"HttpHeader": {
+				"properties": {},
+				"additionalProperties": {
+					"type": "string"
+				},
+				"type": "object"
+			},
+			"HttpHeaderRule": {
+				"properties": {
+					"pattern": {
+						"type": "string",
+						"description": "Host, origin or URL pattern, for example *.example.org or https://example.org/files/*."
+					},
+					"headers": {
+						"$ref": "#/components/schemas/HttpHeader",
+						"description": "Later matches override earlier ones by case-insensitive name. Explicit request headers win."
+					}
+				},
+				"required": [
+					"pattern",
+					"headers"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"DownloaderProxyConfig": {
 				"description": "Proxy configuration for downloader",
 				"properties": {
@@ -119,35 +209,8 @@
 				"additionalProperties": false
 			},
 			"DownloaderStoreConfig": {
-				"description": "Downloader global configuration (storable)",
+				"description": "Downloader configuration returned by GET and used for PUT.",
 				"properties": {
-					"api": {
-						"properties": {
-							"token": {
-								"type": "string"
-							},
-							"address": {
-								"type": "string"
-							},
-							"network": {
-								"type": "string"
-							},
-							"mcpEnable": {
-								"type": "boolean"
-							},
-							"enable": {
-								"type": "boolean"
-							}
-						},
-						"required": [
-							"token",
-							"address",
-							"network",
-							"mcpEnable",
-							"enable"
-						],
-						"type": "object"
-					},
 					"categories": {
 						"items": {
 							"properties": {
@@ -187,40 +250,12 @@
 					"autoStartTasks": {
 						"type": "boolean"
 					},
-					"githubMirror": {
-						"properties": {
-							"mirrors": {
-								"items": {
-									"properties": {
-										"isDeleted": {
-											"type": "boolean"
-										},
-										"isBuiltIn": {
-											"type": "boolean"
-										},
-										"url": {
-											"type": "string"
-										},
-										"type": {
-											"type": "string"
-										}
-									},
-									"required": [
-										"url",
-										"type"
-									],
-									"type": "object"
-								},
-								"type": "array"
-							},
-							"enabled": {
-								"type": "boolean"
-							}
-						},
-						"required": [
-							"mirrors",
-							"enabled"
-						],
+					"autoDeleteMissingFileTasks": {
+						"type": "boolean"
+					},
+					"extra": {
+						"properties": {},
+						"additionalProperties": {},
 						"type": "object"
 					},
 					"downloadDir": {
@@ -232,17 +267,24 @@
 						"format": "double",
 						"description": "Maximum number of concurrent downloads"
 					},
+					"api": {
+						"$ref": "#/components/schemas/ApiServerConfig"
+					},
+					"githubMirror": {
+						"$ref": "#/components/schemas/GithubMirrorConfig"
+					},
+					"httpHeaderRules": {
+						"items": {
+							"$ref": "#/components/schemas/HttpHeaderRule"
+						},
+						"type": "array",
+						"nullable": true
+					},
 					"protocolConfig": {
 						"properties": {},
 						"additionalProperties": {},
 						"type": "object",
 						"description": "Protocol-specific configuration (keyed by protocol name, e.g. \"http\", \"bt\")"
-					},
-					"extra": {
-						"properties": {},
-						"additionalProperties": {},
-						"type": "object",
-						"description": "Extra configuration"
 					},
 					"proxy": {
 						"$ref": "#/components/schemas/DownloaderProxyConfig",
@@ -263,10 +305,6 @@
 					"archive": {
 						"$ref": "#/components/schemas/ArchiveConfig",
 						"description": "Archive extraction configuration"
-					},
-					"autoDeleteMissingFileTasks": {
-						"type": "boolean",
-						"description": "Automatically delete tasks whose files are missing on disk"
 					}
 				},
 				"type": "object",
@@ -318,6 +356,232 @@
 					"msg",
 					"data"
 				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ConfigPatch": {
+				"description": "PATCH merges objects into the latest config and replaces arrays. Only nested members may be deleted with null.",
+				"properties": {
+					"categories": {
+						"items": {
+							"properties": {
+								"extensions": {
+									"items": {
+										"type": "string"
+									},
+									"type": "array"
+								},
+								"isDeleted": {
+									"type": "boolean"
+								},
+								"isBuiltIn": {
+									"type": "boolean"
+								},
+								"nameKey": {
+									"type": "string"
+								},
+								"path": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"path",
+								"name"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"autoCategorize": {
+						"type": "boolean"
+					},
+					"autoStartTasks": {
+						"type": "boolean"
+					},
+					"autoDeleteMissingFileTasks": {
+						"type": "boolean"
+					},
+					"extra": {
+						"properties": {},
+						"additionalProperties": {},
+						"type": "object"
+					},
+					"downloadDir": {
+						"type": "string",
+						"description": "Default directory to save downloaded files"
+					},
+					"maxRunning": {
+						"type": "number",
+						"format": "double",
+						"description": "Maximum number of concurrent downloads"
+					},
+					"api": {
+						"properties": {
+							"token": {
+								"type": "string",
+								"nullable": true
+							},
+							"address": {
+								"type": "string",
+								"nullable": true
+							},
+							"network": {
+								"type": "string",
+								"nullable": true
+							},
+							"mcpEnable": {
+								"type": "boolean",
+								"nullable": true
+							},
+							"enable": {
+								"type": "boolean",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					},
+					"githubMirror": {
+						"properties": {
+							"mirrors": {
+								"items": {
+									"properties": {
+										"isDeleted": {
+											"type": "boolean"
+										},
+										"isBuiltIn": {
+											"type": "boolean"
+										},
+										"url": {
+											"type": "string"
+										},
+										"type": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"url",
+										"type"
+									],
+									"type": "object"
+								},
+								"type": "array",
+								"nullable": true
+							},
+							"enabled": {
+								"type": "boolean",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					},
+					"httpHeaderRules": {
+						"items": {
+							"$ref": "#/components/schemas/HttpHeaderRule"
+						},
+						"type": "array",
+						"description": "Replaces all header rules. Use an empty array to clear them."
+					},
+					"protocolConfig": {
+						"properties": {},
+						"additionalProperties": {
+							"properties": {},
+							"additionalProperties": {},
+							"type": "object"
+						},
+						"type": "object",
+						"description": "Each protocol patch must be an object."
+					},
+					"proxy": {
+						"properties": {
+							"pwd": {
+								"type": "string",
+								"nullable": true
+							},
+							"usr": {
+								"type": "string",
+								"nullable": true
+							},
+							"host": {
+								"type": "string",
+								"nullable": true
+							},
+							"scheme": {
+								"type": "string",
+								"nullable": true
+							},
+							"system": {
+								"type": "boolean",
+								"nullable": true
+							},
+							"enable": {
+								"type": "boolean",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					},
+					"webhook": {
+						"properties": {
+							"urls": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array",
+								"nullable": true
+							},
+							"enable": {
+								"type": "boolean",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					},
+					"script": {
+						"properties": {
+							"paths": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array",
+								"nullable": true
+							},
+							"enable": {
+								"type": "boolean",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					},
+					"autoTorrent": {
+						"properties": {
+							"deleteAfterDownload": {
+								"type": "boolean",
+								"nullable": true
+							},
+							"enable": {
+								"type": "boolean",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					},
+					"archive": {
+						"properties": {
+							"deleteAfterExtract": {
+								"type": "boolean",
+								"nullable": true
+							},
+							"autoExtract": {
+								"type": "boolean",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					}
+				},
 				"type": "object",
 				"additionalProperties": false
 			},
@@ -597,14 +861,13 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"SettingType": {
+			"DownloadSettingType": {
 				"type": "string",
 				"enum": [
 					"string",
 					"number",
 					"boolean"
-				],
-				"description": "Extension setting type"
+				]
 			},
 			"SettingValue": {
 				"anyOf": [
@@ -662,8 +925,7 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"ExtensionSetting": {
-				"description": "Extension setting definition",
+			"DownloadSetting": {
 				"properties": {
 					"name": {
 						"type": "string"
@@ -678,7 +940,7 @@
 						"type": "boolean"
 					},
 					"type": {
-						"$ref": "#/components/schemas/SettingType"
+						"$ref": "#/components/schemas/DownloadSettingType"
 					},
 					"multiple": {
 						"type": "boolean",
@@ -706,6 +968,66 @@
 				],
 				"type": "object",
 				"additionalProperties": false
+			},
+			"PasswordSetting": {
+				"description": "Persistent extension setting. Only the extension runtime can read the original value.",
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					},
+					"required": {
+						"type": "boolean"
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"password"
+						],
+						"nullable": false
+					},
+					"value": {
+						"type": "string",
+						"nullable": true,
+						"description": "Extension reads over REST and MCP return ******** when set. Sending the mask preserves it."
+					},
+					"multiple": {
+						"type": "boolean",
+						"enum": [
+							false
+						],
+						"nullable": false
+					},
+					"options": {
+						"type": "number",
+						"enum": [
+							null
+						],
+						"nullable": true
+					}
+				},
+				"required": [
+					"name",
+					"title",
+					"type"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ExtensionSetting": {
+				"anyOf": [
+					{
+						"$ref": "#/components/schemas/DownloadSetting"
+					},
+					{
+						"$ref": "#/components/schemas/PasswordSetting"
+					}
+				]
 			},
 			"Extension": {
 				"description": "Extension info",
@@ -1045,46 +1367,19 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"DownloadSetting": {
+			"PreviewFolder": {
 				"properties": {
 					"name": {
 						"type": "string"
 					},
-					"title": {
-						"type": "string"
-					},
-					"description": {
-						"type": "string"
-					},
-					"required": {
-						"type": "boolean"
-					},
-					"type": {
-						"$ref": "#/components/schemas/SettingType"
-					},
-					"multiple": {
-						"type": "boolean",
-						"description": "Select any number of distinct declared string or number options."
-					},
-					"value": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/SettingValue"
-							}
-						],
-						"nullable": true
-					},
-					"options": {
-						"items": {
-							"$ref": "#/components/schemas/ExtensionSettingOption"
-						},
-						"type": "array"
+					"folderId": {
+						"type": "string",
+						"description": "Opaque directory reference scoped to this preview."
 					}
 				},
 				"required": [
 					"name",
-					"title",
-					"type"
+					"folderId"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -1138,13 +1433,6 @@
 					"CONNECT",
 					"TRACE"
 				]
-			},
-			"HttpHeader": {
-				"properties": {},
-				"additionalProperties": {
-					"type": "string"
-				},
-				"type": "object"
 			},
 			"HttpReqExtra": {
 				"description": "HTTP request extra options",
@@ -1312,6 +1600,266 @@
 					"url": "https://example.com/file.mp4"
 				}
 			},
+			"PreviewFile": {
+				"properties": {
+					"key": {
+						"type": "string",
+						"description": "Stable identity across resource replacements. Defaults to path + name."
+					},
+					"sizeEstimated": {
+						"type": "boolean",
+						"description": "Show an approximate byte count. Never use it as an exact transfer length."
+					},
+					"options": {
+						"items": {
+							"$ref": "#/components/schemas/DownloadSetting"
+						},
+						"type": "array",
+						"description": "Available choices and defaults for this file. Requires an independent req."
+					},
+					"thumbnail": {
+						"type": "string",
+						"description": "Optional HTTPS URL or base64 data URL for JPEG, PNG or WebP. No per-image or aggregate byte limit. Prefer URLs or omit covers for large lists."
+					},
+					"name": {
+						"type": "string",
+						"description": "File name"
+					},
+					"ctime": {
+						"type": "string",
+						"description": "File creation time"
+					},
+					"index": {
+						"type": "integer",
+						"format": "int32",
+						"description": "Stable within the preview, including selection pages. Zero is a valid index.",
+						"minimum": 0
+					},
+					"req": {
+						"$ref": "#/components/schemas/Request"
+					},
+					"path": {
+						"type": "string",
+						"description": "Relative to the resource root. May be omitted at the root."
+					},
+					"size": {
+						"type": "number",
+						"format": "double"
+					}
+				},
+				"required": [
+					"name",
+					"index",
+					"req"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"PreviewPage": {
+				"properties": {
+					"items": {
+						"items": {
+							"anyOf": [
+								{
+									"$ref": "#/components/schemas/PreviewFolder"
+								},
+								{
+									"$ref": "#/components/schemas/PreviewFile"
+								}
+							]
+						},
+						"type": "array"
+					},
+					"nextCursor": {
+						"type": "string",
+						"description": "Pass back with the same preview and directory, even when items is empty."
+					}
+				},
+				"required": [
+					"items"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Result_PreviewPage_": {
+				"description": "REST API result",
+				"properties": {
+					"code": {
+						"type": "number",
+						"format": "double",
+						"description": "The response code, `0` means success, other values means error."
+					},
+					"msg": {
+						"type": "string",
+						"description": "The response message, if `code` != `0`, this field will contain error message."
+					},
+					"data": {
+						"$ref": "#/components/schemas/PreviewPage",
+						"description": "The response data, if `code` == `0`, this field will contain response data."
+					}
+				},
+				"required": [
+					"code",
+					"msg",
+					"data"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"LoadFilesInput": {
+				"properties": {
+					"previewId": {
+						"type": "string"
+					},
+					"folderId": {
+						"type": "string",
+						"description": "Omit for the root. Use the host's folder reference, not a provider id."
+					},
+					"cursor": {
+						"type": "string",
+						"description": "Omit for the first page of the requested folder."
+					}
+				},
+				"required": [
+					"previewId"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"SelectedPage": {
+				"properties": {
+					"files": {
+						"items": {
+							"$ref": "#/components/schemas/PreviewFile"
+						},
+						"type": "array"
+					},
+					"nextCursor": {
+						"type": "string",
+						"description": "Continue until omitted, including when this step returned no files."
+					}
+				},
+				"required": [
+					"files"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Result_SelectedPage_": {
+				"description": "REST API result",
+				"properties": {
+					"code": {
+						"type": "number",
+						"format": "double",
+						"description": "The response code, `0` means success, other values means error."
+					},
+					"msg": {
+						"type": "string",
+						"description": "The response message, if `code` != `0`, this field will contain error message."
+					},
+					"data": {
+						"$ref": "#/components/schemas/SelectedPage",
+						"description": "The response data, if `code` == `0`, this field will contain response data."
+					}
+				},
+				"required": [
+					"code",
+					"msg",
+					"data"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"TreeSelection": {
+				"description": "Only send exceptions to the inherited selection. Omitted root defaults to false.",
+				"properties": {
+					"root": {
+						"type": "boolean"
+					},
+					"folders": {
+						"items": {
+							"properties": {
+								"selected": {
+									"type": "boolean"
+								},
+								"folderId": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"selected",
+								"folderId"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"files": {
+						"items": {
+							"properties": {
+								"selected": {
+									"type": "boolean"
+								},
+								"index": {
+									"type": "number",
+									"format": "double"
+								}
+							},
+							"required": [
+								"selected",
+								"index"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"type": "object",
+				"additionalProperties": false
+			},
+			"StartSelection": {
+				"properties": {
+					"previewId": {
+						"type": "string"
+					},
+					"selection": {
+						"$ref": "#/components/schemas/TreeSelection"
+					}
+				},
+				"required": [
+					"previewId",
+					"selection"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ContinueSelection": {
+				"properties": {
+					"previewId": {
+						"type": "string"
+					},
+					"cursor": {
+						"type": "string",
+						"description": "Use the selection cursor, independent of directory pagination."
+					}
+				},
+				"required": [
+					"previewId",
+					"cursor"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"LoadSelectionInput": {
+				"anyOf": [
+					{
+						"$ref": "#/components/schemas/StartSelection"
+					},
+					{
+						"$ref": "#/components/schemas/ContinueSelection"
+					}
+				]
+			},
 			"FileInfo": {
 				"description": "File info",
 				"properties": {
@@ -1338,6 +1886,10 @@
 						"type": "string",
 						"description": "File name"
 					},
+					"ctime": {
+						"type": "string",
+						"description": "File creation time"
+					},
 					"path": {
 						"type": "string",
 						"description": "File path, relative to the resource, e.g. \"path/to\""
@@ -1346,10 +1898,6 @@
 						"type": "number",
 						"format": "double",
 						"description": "File size(byte)"
-					},
-					"ctime": {
-						"type": "string",
-						"description": "File creation time"
 					},
 					"req": {
 						"$ref": "#/components/schemas/Request",
@@ -1372,6 +1920,12 @@
 			"Resource": {
 				"description": "Resource info resolved from a request, can contain multiple files",
 				"properties": {
+					"initialLevel": {
+						"type": "integer",
+						"format": "int32",
+						"description": "Initial expansion depth. Direct children of the root are level one.",
+						"minimum": 1
+					},
 					"options": {
 						"items": {
 							"$ref": "#/components/schemas/DownloadSetting"
@@ -1552,11 +2106,8 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"ResolveResult": {
+			"CompleteResolveResult": {
 				"properties": {
-					"previewId": {
-						"type": "string"
-					},
 					"extensionIdentity": {
 						"type": "string",
 						"description": "Provider of resource options, for grouping controls across resolved links."
@@ -1571,6 +2122,10 @@
 						"type": "string",
 						"description": "Pass a nonempty ID as rid. For an empty ID, use each selected file's complete req."
 					},
+					"previewId": {
+						"type": "string",
+						"description": "Complete lists with dynamic options can also have a preview."
+					},
 					"res": {
 						"$ref": "#/components/schemas/Resource"
 					}
@@ -1581,6 +2136,99 @@
 				],
 				"type": "object",
 				"additionalProperties": false
+			},
+			"LazyResource": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"options": {
+						"items": {
+							"$ref": "#/components/schemas/DownloadSetting"
+						},
+						"type": "array"
+					},
+					"initialLevel": {
+						"type": "integer",
+						"format": "int32",
+						"description": "Positive initial expansion depth. Defaults to one.",
+						"minimum": 1
+					},
+					"lazyFiles": {
+						"$ref": "#/components/schemas/PreviewPage",
+						"description": "Root page already loaded by resolve."
+					},
+					"files": {
+						"type": "number",
+						"enum": [
+							null
+						],
+						"nullable": true,
+						"description": "Some hosts serialize an absent list as null."
+					},
+					"size": {
+						"type": "number",
+						"format": "double",
+						"description": "Legacy resource metadata. The total of unloaded files is unknown."
+					},
+					"range": {
+						"type": "boolean"
+					},
+					"hash": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"lazyFiles"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"LazyResolveResult": {
+				"properties": {
+					"extensionIdentity": {
+						"type": "string",
+						"description": "Provider of resource options, for grouping controls across resolved links."
+					},
+					"extensionTitle": {
+						"type": "string"
+					},
+					"suggestedDownloadDir": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string",
+						"enum": [
+							""
+						],
+						"nullable": false,
+						"description": "Lazy files have independent requests. Never use a resolve ID for them."
+					},
+					"previewId": {
+						"type": "string"
+					},
+					"res": {
+						"$ref": "#/components/schemas/LazyResource"
+					}
+				},
+				"required": [
+					"id",
+					"previewId",
+					"res"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResolveResult": {
+				"anyOf": [
+					{
+						"$ref": "#/components/schemas/CompleteResolveResult"
+					},
+					{
+						"$ref": "#/components/schemas/LazyResolveResult"
+					}
+				],
+				"description": "Check res.lazyFiles to distinguish lazy listings from complete file lists."
 			},
 			"Result_ResolveResult_": {
 				"description": "REST API result",
@@ -1843,6 +2491,24 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"TaskError": {
+				"properties": {
+					"code": {
+						"type": "string",
+						"description": "Stable error code."
+					},
+					"detail": {
+						"type": "string",
+						"description": "Original error message from the host."
+					}
+				},
+				"required": [
+					"code",
+					"detail"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"TaskStatus": {
 				"type": "string",
 				"enum": [
@@ -1928,6 +2594,10 @@
 			},
 			"Task": {
 				"properties": {
+					"error": {
+						"$ref": "#/components/schemas/TaskError",
+						"description": "Persisted failure, when available. Read it with getTask."
+					},
 					"group": {
 						"properties": {
 							"createdAt": {
@@ -2608,6 +3278,42 @@
 				],
 				"parameters": []
 			},
+			"patch": {
+				"operationId": "PatchConfig",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_void_"
+								}
+							}
+						}
+					}
+				},
+				"description": "Merge objects into the latest configuration and replace supplied arrays. Top-level null is invalid.",
+				"summary": "Update selected configuration fields",
+				"tags": [
+					"Config"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ConfigPatch"
+							}
+						}
+					}
+				}
+			},
 			"put": {
 				"operationId": "PutConfig",
 				"responses": {
@@ -2798,7 +3504,7 @@
 						}
 					}
 				},
-				"description": "Update settings of an extension",
+				"description": "Send only changed settings. A password value of ******** leaves the stored value unchanged.",
 				"summary": "Update extension settings",
 				"tags": [
 					"Extensions"
@@ -3140,6 +3846,80 @@
 				]
 			}
 		},
+		"/api/v1/resolve/files": {
+			"post": {
+				"operationId": "LoadFiles",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_PreviewPage_"
+								}
+							}
+						}
+					}
+				},
+				"description": "Read one page of a directory in the current preview. Omit folderId for the root.",
+				"tags": [
+					"Tasks"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/LoadFilesInput"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/resolve/selection": {
+			"post": {
+				"operationId": "LoadSelection",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_SelectedPage_"
+								}
+							}
+						}
+					}
+				},
+				"description": "Send selection once on download, then its cursor until nextCursor is omitted.",
+				"tags": [
+					"Tasks"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/LoadSelectionInput"
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/resolve/options": {
 			"post": {
 				"operationId": "UpdateResolveOptions",
@@ -3236,7 +4016,18 @@
 						"X-Api-Token": []
 					}
 				],
-				"parameters": [],
+				"parameters": [
+					{
+						"description": "Allow a lazy root page with a previewId in addition to full lists.",
+						"in": "query",
+						"name": "supportsLazyFiles",
+						"required": false,
+						"schema": {
+							"default": false,
+							"type": "boolean"
+						}
+					}
+				],
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -3811,6 +4602,43 @@
 				"parameters": [
 					{
 						"description": "- Task id",
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/api/v1/tasks/{id}/finish": {
+			"put": {
+				"operationId": "FinishTask",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Result_void_"
+								}
+							}
+						}
+					}
+				},
+				"description": "Stop post-download work on a completed task that supports it. Repeated calls are safe.",
+				"summary": "Stop seeding a completed task",
+				"tags": [
+					"Tasks"
+				],
+				"security": [
+					{
+						"X-Api-Token": []
+					}
+				],
+				"parameters": [
+					{
 						"in": "path",
 						"name": "id",
 						"required": true,

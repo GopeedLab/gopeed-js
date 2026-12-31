@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { access, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve as absolute, join } from 'node:path';
-import type { ResolveResult, SettingValue } from '@gopeed/types';
+import type { CompleteResolveResult, SettingValue } from '@gopeed/types';
 import metadata from '../package.json';
 import { startWebviewRpc } from '../webview/server.cjs';
 import { latestVersion, releaseBinary } from './binary';
@@ -42,7 +42,7 @@ export interface DownloadReceipt {
 }
 export interface TestHost {
   readonly version: string | undefined;
-  resolve(url: string, options?: RequestOptions): Promise<ResolveResult>;
+  resolve(url: string, options?: RequestOptions): Promise<CompleteResolveResult>;
   download(url: string, options?: DownloadOptions): Promise<DownloadReceipt>;
   eval<T = unknown>(code: string, options?: RunOptions): Promise<T>;
   evalFile<T = unknown>(path: string, options?: RunOptions): Promise<T>;

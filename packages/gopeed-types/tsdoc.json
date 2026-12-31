@@ -1,6 +1,9 @@
 {
   "tagDefinitions": [
     { "tagName": "@pattern", "syntaxKind": "block" },
-    { "tagName": "@minItems", "syntaxKind": "block" }
+    { "tagName": "@minItems", "syntaxKind": "block" },
+    { "tagName": "@minimum", "syntaxKind": "block" },
+    { "tagName": "@isInt", "syntaxKind": "modifier" },
+    { "tagName": "@ignore", "syntaxKind": "modifier" }
   ]
 }
