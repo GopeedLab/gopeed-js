@@ -62,14 +62,14 @@ gopeed.events.onResolve((ctx) => {
 
 ## 软件包
 
-| 包名                                                      | 用途                                              |
-| --------------------------------------------------------- | ------------------------------------------------- |
-| [@gopeed/rest](packages/gopeed-rest/README.md)            | 通过 REST API 管理任务、配置和已安装的扩展        |
-| [@gopeed/types](packages/gopeed-types/README.md)          | API 请求和响应的 TypeScript 类型                  |
-| [gopeed](packages/gopeed/README.md)                       | 扩展运行时及事件的类型声明                        |
-| [create-gopeed-ext](packages/create-gopeed-ext/README.md) | 创建 Vanilla JS 或 Rspack + Biome 扩展项目        |
-| [@gopeed/testing](packages/testing/README.md)             | 使用 Gopeed CLI 测试 URL 解析、文件下载和脚本执行 |
-| [@gopeed/rspack-plugin](packages/rspack-plugin/README.md) | 为扩展打包提供 Node 模块和全局变量的垫片          |
+| 包名                                                      | 用途                                               |
+| --------------------------------------------------------- | -------------------------------------------------- |
+| [@gopeed/rest](packages/gopeed-rest/README.md)            | 通过 REST API 管理任务、配置和已安装的扩展         |
+| [@gopeed/types](packages/gopeed-types/README.md)          | API 请求和响应的 TypeScript 类型                   |
+| [gopeed](packages/gopeed/README.md)                       | 扩展运行时及事件的类型声明                         |
+| [create-gopeed-ext](packages/create-gopeed-ext/README.md) | 创建 Vanilla JS 或 Rspack + Biome 扩展项目         |
+| [@gopeed/testing](packages/testing/README.md)             | 用同一个本地 Gopeed CLI 进程测试解析、懒加载和下载 |
+| [@gopeed/rspack-plugin](packages/rspack-plugin/README.md) | 为扩展打包提供 Node 模块和全局变量的垫片           |
 
 ## 配套 Skill
 

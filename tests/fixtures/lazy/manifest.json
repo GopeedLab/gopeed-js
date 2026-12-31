@@ -1,0 +1,8 @@
+{
+  "name": "test-lazy-gallery",
+  "title": "Offline gallery",
+  "version": "1.0.0",
+  "scripts": [
+    { "event": "onResolve", "match": { "urls": ["https://gallery.invalid/*"] }, "entry": "index.js" }
+  ]
+}

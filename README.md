@@ -62,14 +62,14 @@ gopeed.events.onResolve((ctx) => {
 
 ## Packages
 
-| Package                                                   | What it provides                                                                  |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [@gopeed/rest](packages/gopeed-rest/README.md)            | REST client for tasks, configuration and installed extensions                     |
-| [@gopeed/types](packages/gopeed-types/README.md)          | TypeScript models for API requests and responses                                  |
-| [gopeed](packages/gopeed/README.md)                       | Type declarations for the extension runtime and its events                        |
-| [create-gopeed-ext](packages/create-gopeed-ext/README.md) | Project generator for Vanilla JS or Rspack with Biome                             |
-| [@gopeed/testing](packages/testing/README.md)             | A CLI-backed test host for resolving URLs, checking downloads and running scripts |
-| [@gopeed/rspack-plugin](packages/rspack-plugin/README.md) | Node module and global polyfills for extension bundles                            |
+| Package                                                   | What it provides                                                                 |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [@gopeed/rest](packages/gopeed-rest/README.md)            | REST client for tasks, configuration and installed extensions                    |
+| [@gopeed/types](packages/gopeed-types/README.md)          | TypeScript models for API requests and responses                                 |
+| [gopeed](packages/gopeed/README.md)                       | Type declarations for the extension runtime and its events                       |
+| [create-gopeed-ext](packages/create-gopeed-ext/README.md) | Project generator for Vanilla JS or Rspack with Biome                            |
+| [@gopeed/testing](packages/testing/README.md)             | Test resolution, lazy file trees and downloads with one local Gopeed CLI process |
+| [@gopeed/rspack-plugin](packages/rspack-plugin/README.md) | Node module and global polyfills for extension bundles                           |
 
 ## Companion Skill
 

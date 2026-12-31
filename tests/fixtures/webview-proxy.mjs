@@ -3,8 +3,11 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
+import { fileURLToPath } from 'node:url';
 
-export async function verifyWebviewProxy(createTestHost, options) {
+export const runtimeExtension = fileURLToPath(new URL('./runtime/', import.meta.url));
+
+export async function verifyWebviewProxy(createTestHost, binaryPath) {
   const name = 'gopeed-webview-proxy.invalid';
   const seen = new Set();
   function serve(req, res) {
@@ -49,19 +52,22 @@ export async function verifyWebviewProxy(createTestHost, options) {
   await once(proxy, 'listening');
   let host;
   try {
-    host = await createTestHost({ ...options, proxy: 'http://127.0.0.1:' + proxy.address().port });
+    const options = {
+      extensionDir: runtimeExtension,
+      binaryPath,
+      proxy: 'http://127.0.0.1:' + proxy.address().port,
+    };
     const url = 'http://' + name;
-    const receipt = await host.download(url + '/file.txt');
+    const req = { url: 'https://runtime.invalid/page', labels: { target: url + '/index.html' } };
+    host = await createTestHost({ ...options, webview: false });
+    assert.equal((await host.resolve(req)).res.name, 'unavailable');
+    await host.dispose();
+
+    host = await createTestHost(options);
+    const result = await host.resolve({ url: url + '/file.txt', extension: { fallback: true } });
+    const receipt = await result.download();
     assert.equal(await readFile(receipt.files[0].path, 'utf8'), 'downloaded through the proxy');
-    assert.equal(await host.eval('gopeed.runtime.webview.isAvailable()'), true);
-    const title = await host.eval(`(async () => {
-      const page = await gopeed.runtime.webview.open({headless:true});
-      try {
-        await page.goto(${JSON.stringify(url + '/index.html')}, {timeoutMs:15000});
-        return await page.execute(() => document.title);
-      } finally { await page.close(); }
-    })()`);
-    assert.equal(title, 'loaded through the proxy');
+    assert.equal((await host.resolve(req)).res.name, 'loaded through the proxy');
     for (const path of ['/file.txt', '/index.html', '/title.js']) assert.ok(seen.has(path), path);
   } finally {
     await host?.dispose();

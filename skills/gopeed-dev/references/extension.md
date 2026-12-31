@@ -6,7 +6,20 @@ For new projects, run `pnpm create gopeed-ext album --template vanilla` for plai
 
 For directories or pagination, see [lazy file lists](lazy-files.md). For page buttons, resource replacement, file previews or static choices, use [browser anchors and download options](anchors.md). Ordinary CLI and MCP resolution exercise the pasted-URL branch. Test browser activation separately.
 
-Adapt the generated Node test to the user's sample. Run `pnpm install` and `pnpm test`. The Rspack template builds before testing. Use `createTestHost({ extensionDir, binaryPath })` for a local CLI or `version` for a particular release. Assert filenames, relative paths and relevant bytes. A successful HTTP fallback can otherwise look like a passing resolver. For Blob downloads pass the original URL to `host.download()` so resolution and download share a process.
+## Test locally
+
+Adapt the generated Node test to the user's sample. Run `pnpm install` and `pnpm test`. The Rspack template builds before testing. Use a Gopeed CLI with `gopeed host` support. Pass `binaryPath` for a local build or `version` for a compatible release. Each host uses one real kernel over standard input and output. It can test the entire flow without a running app.
+
+```js
+const host = await createTestHost({ extensionDir, binaryPath, webview: false });
+t.after(() => host.dispose());
+const result = await host.resolve(url);
+assert.equal(result.res.files[0].name, expectedName);
+const { files } = await result.download();
+assert.equal(files[0].relativePath, expectedPath);
+```
+
+Keep the resolved object for downloading so Blob URLs and callbacks stay valid. Protocol fallback is off by default so a missed extension match fails. Supply settings and proxy on the host, labels on the request. Use the default WebView for page navigation. Assert saved bytes and task state with `host.client.getTasks()`. For a directory or paged result follow the [lazy test example](lazy-files.md#local-test).
 
 For generated audio or video, see [media conversion, subtitles and chapters](media.md). Test the actual output because a successful resolve only creates the Blob URL.
 

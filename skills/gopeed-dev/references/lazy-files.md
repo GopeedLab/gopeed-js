@@ -71,7 +71,7 @@ On hosts implementing lazy option previews, `res.options` supplies batch default
 
 ## Client workflow
 
-Use [the REST client](rest.md) against a host with lazy preview support. CLI and MCP calls for a complete result cannot exercise a multi-request preview.
+Use the [SDK client](rest.md) from a local test host or a connected application. Both expose the same methods. Keep all calls for one preview on that client.
 
 1. Call `client.resolve({ req }, { supportsLazyFiles: true })`. This adds `?supportsLazyFiles=true` to `POST /api/v1/resolve`. A complete result can also have a `previewId`. Branch on `res.lazyFiles`. Render its `items` immediately, retaining the root's `nextCursor`.
 2. For expansion or scrolling, call `client.loadFiles({ previewId, folderId, cursor })` at `POST /api/v1/resolve/files`. Omit the folder for root pages and the cursor for a first page. Use the host's opaque references for the same preview and directory. Keep requests in the trusted client. Key files by `index`, including zero.
@@ -91,6 +91,27 @@ async function collectSelected(client, previewId, selection) {
 ```
 
 Keep the preview active while editing. Retry a failed step with the same request. Stop on cancel and ignore late responses. A new selection starts a new walk. Submit only after the entire selection resolves and validates. Preserve each original `req`, relative directory, final name and effective file options. Skip submission on cancellation, error or empty selection. Release the preview with `client.releasePreview(previewId)` on close or after creation. An expired preview requires a fresh resolve.
+
+## Local test
+
+Use the [local test host](extension.md#test-locally). For a fixture with a paged folder, inspect the first two pages and let the download helper finish the rest.
+
+```js
+const result = await host.resolve(url);
+const { res } = result;
+assert.ok(res.lazyFiles);
+const { folderId } = res.lazyFiles.items[0];
+assert.ok(folderId);
+const first = await result.loadFiles({ folderId });
+assert.ok(first.nextCursor);
+const next = await result.loadFiles({ folderId, cursor: first.nextCursor });
+assert.equal(next.items[0].name, expectedName);
+const selection = { folders: [{ folderId, selected: true }] };
+const { files } = await result.download({ selection });
+assert.deepEqual(files.map((file) => file.relativePath).sort(), expectedPaths);
+```
+
+Use `result.updateOptions` for edits and `result.loadSelection` to assert selection steps independently. The helper begins a fresh walk from the supplied rules, creates tasks and releases the preview. Omit `selection` for the whole tree. For browse-only tests dispose the host.
 
 ## Verify the result
 
