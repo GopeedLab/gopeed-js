@@ -23,6 +23,18 @@ gopeed.events.onResolve((ctx) => {
       if (seen.has(key)) throw Error('Unexpected duplicate page ' + key);
       seen.add(key);
       console.log('Listing ' + key);
+      if (ctx.req.url.endsWith('/whole')) {
+        if (key === 'root/1') return { items: [], nextCursor: '2' };
+        if (key === 'root/2')
+          return {
+            items: [
+              {
+                name: 'root.txt',
+                req: { url: gopeed.runtime.blob.createObjectURL(new Blob(['duplicate'])) },
+              },
+            ],
+          };
+      }
       switch (key) {
         case 'root/1':
           return {

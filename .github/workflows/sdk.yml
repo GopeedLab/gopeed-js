@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GopeedLab/gopeed
-          ref: 9ebe7752ef25904f74d9e829308932d5e533ebb7
+          ref: 6a0900d7b70a8d863ed23131a01ac7e8c3154f11
           path: .host
       - uses: actions/setup-go@v5
         with:
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GopeedLab/gopeed
-          ref: 9ebe7752ef25904f74d9e829308932d5e533ebb7
+          ref: 6a0900d7b70a8d863ed23131a01ac7e8c3154f11
           path: .host
       - uses: actions/setup-go@v5
         with:
@@ -62,6 +62,6 @@ jobs:
         run: CGO_ENABLED=0 go build -tags nosqlite -o "../gopeed$(go env GOEXE)" ./cmd/gopeed
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @gopeed/testing... build
-      - name: Verify native navigation and CLI download through one proxy
+      - name: Check download lifecycle and WebView proxy integration
         shell: bash
         run: node scripts/test-webview.mjs "./gopeed$(go env GOEXE)"

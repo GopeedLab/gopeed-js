@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 
+import { verifyDownloadLifecycle } from '../tests/fixtures/download-lifecycle.mjs';
 import { verifyLazyFiles } from '../tests/fixtures/lazy-files.mjs';
 import { verifyInstall } from '../tests/fixtures/mcp-client.mjs';
 import { verifyOptions } from '../tests/fixtures/options.mjs';
@@ -62,6 +63,7 @@ try {
     '-e',
     "if(require('@gopeed/types').RespCode.Ok!==0||typeof require('@gopeed/rest').Client!=='function')process.exit(1)",
   ]);
+  await verifyDownloadLifecycle(fromConsumer.createTestHost, cli);
   await verifyOptions(fromConsumer.createTestHost, cli);
   await verifyLazyFiles(fromConsumer.createTestHost, cli, root);
   for (const template of ['vanilla', 'rspack']) {

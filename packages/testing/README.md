@@ -26,7 +26,7 @@ test('resolves and saves the example file', async (t) => {
 
 `host.resolve(url)` supports both complete and lazy lists. A missed extension match fails by default. To set labels or allow protocol fallback, pass a request such as `host.resolve({ url, labels, extension: { fallback: true } })`.
 
-Each result owns its preview. Use `result.updateOptions({ batch, files })` to inspect changes before downloading. For complete lists, read `result.res` again after an edit. A global edit can replace the list. Correct any per-file errors in the returned rows before downloading. See the [file options test](../../tests/fixtures/options.mjs).
+Each result owns its preview. Use `result.updateOptions({ batch, files })` to inspect changes before downloading. For complete lists, read `result.res` again after an edit. A global edit can replace the list. For a complete list, include each affected file in `files` with its current overrides. A resource callback can replace the list even when `files` is empty. For lazy lists, a batch applies to unread pages too. Only errors on selected files block download. A batch-only edit retries failed lazy rows using the new batch defaults. See the [file options test](../../tests/fixtures/options.mjs).
 
 ## Test a paged directory
 
@@ -64,7 +64,7 @@ test('downloads the selected subtree', async (t) => {
 - `result.loadFiles({ folderId, cursor })` reads a single directory page. Omit the folder ID for the root. Pages are snapshots. Read a page again to see edits.
 - `result.loadSelection({ selection })` walks the selected tree one step at a time without creating tasks. Continue with `{ cursor: step.nextCursor }` even if a step contains no files. Keep this cursor separate from the directory cursor. See the [integration test](../../tests/fixtures/lazy-files.mjs).
 - `result.download({ selection, outputDir })` starts a fresh selection walk, reusing cached pages and including unread descendants. Omit `selection` for the whole tree. Complete lists download all files.
-- Download consumes the result and releases its handles. The receipt contains `status`, `taskIds` and `files`. Each file has an absolute `path`, a slash-separated `relativePath` and a byte `size`. Pass `outputDir` to keep files after teardown. Dispose the host to release browse-only results.
+- An empty or invalid selection can be corrected and retried. Once submission starts, download consumes the result and releases its handles even on failure. The receipt contains `status`, `taskIds` and `files`. Each file has an absolute `path`, a slash-separated `relativePath` and a byte `size`. Pass `outputDir` to keep files after teardown. The helper preserves folder paths and creates independent file tasks. To test parent task groups use `host.client.createTaskBatch` with `group: true`. Dispose the host to release browse-only results.
 - `host.client` exposes the standard SDK for task queries and custom requests. A direct `host.client.resolve()` returns the raw API response. Manage those handles through the client.
 
 ## Migrating tests
@@ -96,5 +96,5 @@ const host = await createTestHost({
 
 - Set `settings`, `proxy` and `webview` once per host. Create a new host for another configuration or a rebuilt extension.
 - By default the SDK provides an authenticated loopback WebView bridge. It uses WKWebView on macOS, WebView2 on Windows or WebKitGTK on Linux. Linux WebView tests need a display or Xvfb. Set `webview: false` to disable the bridge, or supply `webview: { network, address, token }` for an existing provider. The network can be `'tcp'` or `'unix'`.
-- `timeoutMs` defaults to 60 seconds per request and bounds the download helper's traversal and polling. An aborted host `signal`, a request timeout or a broken pipe ends the session. API errors leave it available for subsequent assertions.
+- `timeoutMs` defaults to 60 seconds per request and bounds the download helper's traversal and polling. If a download times out while polling or a file fails, the helper asks Gopeed to pause the remaining tasks from that download. Other downloads are unaffected. An aborted host `signal`, a transport request timeout or a broken pipe ends the session. API errors leave it available for subsequent assertions.
 - Always call `await host.dispose()`. It stops the CLI and any managed WebView, then removes temporary state and downloads.

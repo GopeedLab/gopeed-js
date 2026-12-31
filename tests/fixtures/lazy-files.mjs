@@ -50,6 +50,16 @@ export async function verifyLazyFiles(createTestHost, binaryPath, workDir) {
       folders: [{ folderId, selected: true }],
       files: [{ index: first.items[1].index, selected: false }],
     };
+    const invalid = await result.updateOptions({
+      batch: { prefix: true },
+      files: [{ index: first.items[1].index, overrides: { prefix: 'invalid' } }],
+    });
+    assert.ok(invalid.files[0].error);
+    await assert.rejects(result.download({ selection: {} }), /No files selected/);
+    await assert.rejects(
+      result.download({ selection: { folders: selection.folders } }),
+      /Invalid file options/,
+    );
     const start = await result.loadSelection({ selection });
     assert.deepEqual(
       start.files.map((file) => file.name),
@@ -82,8 +92,20 @@ export async function verifyLazyFiles(createTestHost, binaryPath, workDir) {
     const root = await another.loadFiles({
       cursor: another.res.lazyFiles.nextCursor,
     });
+    const invalidRoot = await another.updateOptions({
+      batch: {},
+      files: [{ index: root.items[0].index, overrides: { prefix: 'invalid' } }],
+    });
+    assert.ok(invalidRoot.files[0].error);
+    const recovered = await another.updateOptions({ batch: { prefix: false }, files: [] });
+    assert.equal(recovered.files[0].name, 'root.txt');
     const selected = { files: [{ index: root.items[0].index, selected: true }] };
     await another.download({ selection: selected, outputDir });
+    const complete = await host.resolve('https://gallery.invalid/whole');
+    const all = await complete.download({ outputDir });
+    assert.equal(all.files.length, 1);
+    assert.notEqual(all.files[0].relativePath, 'album/root.txt');
+    assert.equal(await readFile(all.files[0].path, 'utf8'), 'duplicate');
   } finally {
     await host.dispose();
   }

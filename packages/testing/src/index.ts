@@ -123,7 +123,7 @@ export async function createTestHost(options: TestHostOptions): Promise<TestHost
       const request = typeof input === 'string' ? { url: input } : input;
       const req = { ...request, extension: { fallback: false, ...request.extension } };
       const result = await client.resolve({ req }, { supportsLazyFiles: true });
-      return bindResult(client, result, temp, timeout, checkActive);
+      return bindResult(client, result, temp, timeout, checkActive, options.signal);
     },
     dispose: () => (disposal ??= cleanup()),
   };
