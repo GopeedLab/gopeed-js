@@ -1,0 +1,9 @@
+{
+  "name": "test-runtime",
+  "title": "Test runtime",
+  "version": "1.0.0",
+  "scripts": [
+    { "event": "onResolve", "match": { "urls": ["https://runtime.invalid/*"] }, "entry": "index.js" },
+    { "event": "onStart", "match": { "labels": ["failStart"] }, "entry": "fail.js" }
+  ]
+}

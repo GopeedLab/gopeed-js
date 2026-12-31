@@ -152,6 +152,9 @@ importers:
 
   packages/testing:
     dependencies:
+      '@gopeed/rest':
+        specifier: workspace:*
+        version: link:../gopeed-rest
       '@gopeed/types':
         specifier: workspace:*
         version: link:../gopeed-types

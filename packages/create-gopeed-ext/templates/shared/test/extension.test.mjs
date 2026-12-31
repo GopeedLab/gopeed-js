@@ -8,13 +8,14 @@ test('resolves and downloads hello.txt', async (t) => {
   const host = await createTestHost(hostOptions);
   t.after(() => host.dispose());
   const url = 'https://example.com/blob';
-  const { res } = await host.resolve(url);
+  const result = await host.resolve(url);
+  const { res } = result;
   assert.equal(res.name, 'example');
   assert.deepEqual(
     res.files.map((file) => file.name),
     ['hello.txt'],
   );
-  const receipt = await host.download(url);
+  const receipt = await result.download();
   assert.deepEqual(
     receipt.files.map((file) => file.relativePath),
     ['example/hello.txt'],

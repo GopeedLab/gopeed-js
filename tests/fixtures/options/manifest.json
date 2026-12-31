@@ -1,0 +1,8 @@
+{
+  "name": "test-file-options",
+  "title": "File options",
+  "version": "1.0.0",
+  "scripts": [
+    { "event": "onResolve", "match": { "urls": ["https://options.invalid/*"] }, "entry": "index.js" }
+  ]
+}

@@ -69,4 +69,4 @@ Pass the URL as the MP4 file's `req.url`. A chapter looks like `{ startMs: 0, en
 
 - Direct inputs are HTTP(S) descriptors. For a single lazy source use `input: ({ signal }) => openSource(signal)` with `convert`. Both kinds of factory accept synchronous or promised results. Forward the provided signal to long-running work. The top-level `signal` can cancel the whole operation.
 - Create fresh streams on each Blob open and return the FFmpeg stream directly to retain progress reporting. Leave Blob `size` and `range` unset. Put any estimate in `files[].size`. Match the filename and content type to the output.
-- Use `host.download(originalURL)` on a compatible CLI. Inspect the saved tracks, subtitle codec and chapter titles with a media probe. Exercise cancellation with an input still pending and verify a retry opens fresh sources.
+- Resolve once with `const result = await host.resolve(originalURL)` and use `await result.download()` on the same test host. Inspect the saved tracks, subtitle codec and chapter titles with a media probe. Exercise cancellation with an input still pending and verify a retry opens fresh sources.

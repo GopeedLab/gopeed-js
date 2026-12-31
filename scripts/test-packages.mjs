@@ -9,8 +9,11 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 
+import { verifyDownloadLifecycle } from '../tests/fixtures/download-lifecycle.mjs';
+import { verifyLazyFiles } from '../tests/fixtures/lazy-files.mjs';
 import { verifyInstall } from '../tests/fixtures/mcp-client.mjs';
-import { verifyWebviewProxy } from '../tests/fixtures/webview-proxy.mjs';
+import { verifyOptions } from '../tests/fixtures/options.mjs';
+import { runtimeExtension, verifyWebviewProxy } from '../tests/fixtures/webview-proxy.mjs';
 
 const { values } = parseArgs({
   options: { packages: { type: 'string' }, binary: { type: 'string' }, mcpBinary: { type: 'string' } },
@@ -60,6 +63,9 @@ try {
     '-e',
     "if(require('@gopeed/types').RespCode.Ok!==0||typeof require('@gopeed/rest').Client!=='function')process.exit(1)",
   ]);
+  await verifyDownloadLifecycle(fromConsumer.createTestHost, cli);
+  await verifyOptions(fromConsumer.createTestHost, cli);
+  await verifyLazyFiles(fromConsumer.createTestHost, cli, root);
   for (const template of ['vanilla', 'rspack']) {
     const folder = 'gopeed-extension-' + template;
     const dir = join(root, folder);
@@ -88,8 +94,7 @@ try {
     if (values.mcpBinary) await verifyInstall(absoluteMcp, root, dir, manifest);
     const host = await fromConsumer.createTestHost({ extensionDir: dir, binaryPath: cli });
     try {
-      const binaryVersion = await host.eval('gopeed.host.env.version');
-      assert.equal(await host.eval('gopeed.runtime.webview.isAvailable()', { webview: false }), false);
+      const { version: binaryVersion } = await host.client.getInfo();
       if (!cli) {
         const expected = (await pkg(new URL('../packages/testing/package.json', import.meta.url)))
           .hostVersion;
@@ -102,9 +107,9 @@ try {
         );
       }
       if (template === 'rspack') {
-        await verifyPlugin(dir, host);
-        await verifyProxy(fromConsumer, dir);
-        await verifyWebviewProxy(fromConsumer.createTestHost, { extensionDir: dir, binaryPath: cli });
+        await verifyPlugin(dir, fromConsumer);
+        await verifyProxy(fromConsumer);
+        await verifyWebviewProxy(fromConsumer.createTestHost, cli);
       }
     } finally {
       await host.dispose();
@@ -115,7 +120,7 @@ try {
   await rm(root, { recursive: true, force: true });
 }
 
-async function verifyProxy(suite, extensionDir) {
+async function verifyProxy(suite) {
   const upstream = createServer((request, response) => {
     assert.equal(request.url, 'http://proxy-test.invalid/file.txt');
     response.end('from test proxy');
@@ -124,15 +129,17 @@ async function verifyProxy(suite, extensionDir) {
   await once(upstream, 'listening');
   try {
     const host = await suite.createTestHost({
-      extensionDir,
+      extensionDir: runtimeExtension,
       binaryPath: cli,
       proxy: 'http://127.0.0.1:' + upstream.address().port,
     });
     try {
       const url = 'http://proxy-test.invalid/file.txt';
-      assert.equal(await host.eval(`fetch(${JSON.stringify(url)}).then(r => r.text())`), 'from test proxy');
-      assert.equal((await host.resolve(url)).res.files[0].name, 'file.txt');
-      const receipt = await host.download(url);
+      const fetched = await host.resolve({ url: 'https://runtime.invalid/fetch', labels: { target: url } });
+      assert.equal(fetched.res.name, 'from test proxy');
+      const result = await host.resolve({ url, extension: { fallback: true } });
+      assert.equal(result.res.files[0].name, 'file.txt');
+      const receipt = await result.download();
       assert.equal(await readFile(receipt.files[0].path, 'utf8'), 'from test proxy');
     } finally {
       await host.dispose();
@@ -143,7 +150,7 @@ async function verifyProxy(suite, extensionDir) {
   }
 }
 
-async function verifyPlugin(dir, host) {
+async function verifyPlugin(dir, suite) {
   const requests = [];
   const handleRequest = async (req, res) => {
     const chunks = [];
@@ -185,31 +192,38 @@ async function verifyPlugin(dir, host) {
       process.env.SSL_CERT_FILE = cert;
     }
     await cp(new URL('../tests/fixtures/polyfills.js', import.meta.url), join(dir, 'src/index.ts'));
-    const options = { labels: { port: String(server.address().port) } };
+    const labels = { port: String(server.address().port) };
     for (const mode of ['development', 'production']) {
       await run('pnpm', ['exec', 'rspack', 'build', '--mode', mode], dir);
-      const url = 'https://example.com/blob';
-      assert.equal((await host.resolve(url, options)).res.name, 'polyfill-proof');
-      assert.equal(
-        (await host.resolve(url, { labels: { ...options.labels, control: 'yes' } })).res.name,
-        'negative-control',
-      );
-      if (secure)
+      // Each build has a different entry script. Load it into its own Gopeed runtime.
+      const host = await suite.createTestHost({ extensionDir: dir, binaryPath: cli, webview: false });
+      try {
+        const url = 'https://example.com/blob';
+        const result = await host.resolve({ url, labels });
+        assert.equal(result.res.name, 'polyfill-proof');
         assert.equal(
-          (await host.resolve(url, { labels: { port: String(secure.address().port), secure: 'yes' } })).res
-            .name,
-          'polyfill-proof',
+          (await host.resolve({ url, labels: { ...labels, control: 'yes' } })).res.name,
+          'negative-control',
         );
-      const { files } = await host.download(url, options);
-      assert.deepEqual(
-        files.map((file) => file.relativePath),
-        ['polyfill-proof/result.txt'],
-      );
-      assert.equal(await readFile(files[0].path, 'utf8'), 'verified:文件');
+        if (secure)
+          assert.equal(
+            (await host.resolve({ url, labels: { port: String(secure.address().port), secure: 'yes' } })).res
+              .name,
+            'polyfill-proof',
+          );
+        const { files } = await result.download();
+        assert.deepEqual(
+          files.map((file) => file.relativePath),
+          ['polyfill-proof/result.txt'],
+        );
+        assert.equal(await readFile(files[0].path, 'utf8'), 'verified:文件');
+      } finally {
+        await host.dispose();
+      }
     }
     assert.deepEqual(
       requests,
-      Array.from({ length: secure ? 8 : 6 }, () => ['POST', '/probe', 'polyfill', 'request-é']),
+      Array.from({ length: secure ? 6 : 4 }, () => ['POST', '/probe', 'polyfill', 'request-é']),
     );
   } finally {
     if (previousCert === undefined) delete process.env.SSL_CERT_FILE;

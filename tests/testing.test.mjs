@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { createTestHost } from '../packages/testing/dist/index.js';
 
@@ -17,43 +17,74 @@ const setup = async (t) => {
   return dir;
 };
 
-test('local binary runs only on demand and separates receipts, diagnostics and cancellation', {
-  skip: process.platform === 'win32',
-}, async (t) => {
+const skip = process.platform === 'win32';
+async function localHost(t, options = {}) {
   const dir = await setup(t);
   const binaryPath = join(dir, 'local cli');
   const log = join(dir, 'calls');
   await writeFile(
     binaryPath,
     `#!/usr/bin/env node
-const fs=require('fs');
-const args=process.argv.slice(2);
-fs.appendFileSync(${JSON.stringify(log)},JSON.stringify(args)+'\\n');
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(args) + '\\n');
 console.error('diagnostic marker');
-if(args.includes('fail')){console.log(JSON.stringify({status:'failed',error:'test error'}));process.exitCode=1;}
-else if(args.includes('missing-runtime')){console.error('error while loading shared libraries: libwebkit2gtk-4.1.so.0');process.exitCode=127;}
-else if(args.includes('invalid'))console.log('not JSON');
-else if(args.includes('wait'))setTimeout(()=>{},30000);
-else console.log(JSON.stringify(args));
+const lines = require('node:readline').createInterface({ input: process.stdin });
+lines.on('line', (line) => {
+  const request = JSON.parse(line);
+  switch (request.path) {
+    case '/api/v1/resolve?supportsLazyFiles=true': {
+      const { url, extension } = request.data.req;
+      if (extension.fallback !== false) return console.log(JSON.stringify({code: 1002, msg:'unexpected fallback'}));
+      const files = url.endsWith('empty') ? [] : [{ name: 'a.txt', path: '../outside', req: { url }}];
+      return console.log(JSON.stringify({ code: 0, data: { id: '', res: { files } } }));
+    }
+    case '/fail': return console.log(JSON.stringify({code: 1002, msg: 'test error'}));
+    case '/exit': return process.exit(127);
+    case '/invalid': return console.log('not JSON');
+    case '/wait': return;
+  }
+  console.log(JSON.stringify({code: 0, data: request}));
+});
 `,
     { mode: 0o755 },
   );
-  const host = await createTestHost({ extensionDir: dir, binaryPath, webview: false });
+  const host = await createTestHost({ extensionDir: dir, binaryPath, webview: false, ...options });
   t.after(() => host.dispose());
+  return { host, dir, log, client: host.client };
+}
+
+test('one CLI process carries ordered SDK requests, labels and API errors', { skip }, async (t) => {
+  const rpc = { network: 'tcp', address: '127.0.0.1:7499', token: 'fixture' };
+  const { host, dir, client, log } = await localHost(t, {
+    webview: rpc,
+    proxy: 'http://localhost:7890',
+    settings: { flag: false, x: 'two words', tracks: [0, 2], langs: ['en', 'zh,HK'] },
+  });
   assert.equal(host.version, undefined);
   await assert.rejects(access(log), { code: 'ENOENT' });
-  const args = await host.resolve('https://example.org', {
-    settings: { flag: false, x: 'two words', tracks: [0, 2], langs: ['en', 'zh,HK'] },
-    labels: { a: 'b' },
+  const req = { url: 'https://example.org', labels: { a: 'b\nc' } };
+  const [first, , last] = await Promise.all([
+    client.resolve({ req }),
+    assert.rejects(client.request('GET', '/fail'), { kind: 'api', code: 1002, message: 'test error' }),
+    client.loadFiles({ previewId: 'preview', folderId: 'folder' }),
+  ]);
+  assert.deepEqual(first, { method: 'POST', path: '/api/v1/resolve', data: { req } });
+  assert.deepEqual(last, {
+    method: 'POST',
+    path: '/api/v1/resolve/files',
+    data: { previewId: 'preview', folderId: 'folder' },
   });
+  const args = JSON.parse(await readFile(log, 'utf8'));
+  const output = args[args.indexOf('-D') + 1];
   assert.deepEqual(args, [
-    'resolve',
-    '--format',
-    'json',
+    'host',
     '--extension',
     dir,
-    '--label',
-    'a=b',
+    '-D',
+    output,
+    '--proxy',
+    'http://localhost:7890',
     '--setting',
     'flag=false',
     '--setting',
@@ -62,11 +93,6 @@ else console.log(JSON.stringify(args));
     'tracks=[0,2]',
     '--setting',
     'langs=["en","zh,HK"]',
-    'https://example.org',
-  ]);
-  const rpc = { network: 'tcp', address: '127.0.0.1:7499', token: 'fixture' };
-  const rpcArgs = await host.eval('probe', { webview: rpc });
-  assert.deepEqual(rpcArgs.slice(4, -2), [
     '--webview-provider',
     'rpc',
     '--webview-network',
@@ -76,25 +102,47 @@ else console.log(JSON.stringify(args));
     '--webview-token',
     rpc.token,
   ]);
-  await assert.rejects(host.eval('fail'), /test error[\s\S]*diagnostic marker/);
-  await assert.rejects(host.eval('missing-runtime'), {
-    message:
-      'Gopeed CLI exited 127\ndiagnostic marker\nerror while loading shared libraries: libwebkit2gtk-4.1.so.0',
-  });
-  await assert.rejects(host.eval('invalid'), /Invalid Gopeed CLI JSON/);
-  await assert.rejects(host.eval('wait', { timeoutMs: 25 }), { name: 'TimeoutError' });
+  const pending = assert.rejects(client.request('GET', '/wait'), /disposed/i);
+  await Promise.all([host.dispose(), host.dispose(), pending]);
+  await assert.rejects(access(dirname(output)), { code: 'ENOENT' });
+  await assert.rejects(client.getInfo(), /disposed/i);
+});
+
+test('failed sessions reject queued requests without silently losing preview state', { skip }, async (t) => {
+  for (const [path, expected] of [
+    ['/invalid', /Invalid Gopeed host response/],
+    ['/exit', /exited \(127\)[\s\S]*diagnostic marker/],
+    ['/wait', { name: 'TimeoutError' }],
+  ]) {
+    const { host, client } = await localHost(t, path === '/wait' ? { timeoutMs: 100 } : {});
+    await Promise.all([
+      assert.rejects(client.request('GET', path), expected),
+      assert.rejects(client.getInfo(), expected),
+    ]);
+    await host.dispose();
+  }
   const controller = new AbortController();
-  const pending = host.eval('wait', { signal: controller.signal });
+  const { client } = await localHost(t, { signal: controller.signal });
+  await client.getInfo();
+  const pending = assert.rejects(client.request('GET', '/wait'), { name: 'AbortError' });
   controller.abort();
-  await assert.rejects(pending, { name: 'AbortError' });
-  const pendingEval = assert.rejects(host.eval('wait'), /disposed/i);
-  const results = await Promise.all([host.download('x'), host.download('x')]);
-  const dirs = results.map((args) => args[args.indexOf('-D') + 1]);
-  assert.notEqual(...dirs);
+  await pending;
+  await assert.rejects(client.getInfo(), { name: 'AbortError' });
+});
+
+test('download rejects an invalid selection or a path outside the test directory before creating tasks', {
+  skip,
+}, async (t) => {
+  const { host } = await localHost(t);
+  const result = await host.resolve('https://example.org');
+  await assert.rejects(result.loadFiles(), /lazy resolve/);
+  await assert.rejects(result.updateOptions({ batch: {}, files: [] }), /no dynamic options/);
+  await assert.rejects(result.download({ selection: { root: true } }), /requires a lazy/);
+  await assert.rejects(result.download(), /outside the output directory/);
+  const empty = await host.resolve('https://example.org/empty');
+  await assert.rejects(empty.download(), /No files selected/);
   await host.dispose();
-  await pendingEval;
-  for (const path of dirs) await assert.rejects(access(path), { code: 'ENOENT' });
-  await assert.rejects(host.resolve('x'), /disposed/i);
+  await assert.rejects(host.resolve('https://example.org'), /disposed/i);
 });
 
 test('exact and latest tags download only the platform ZIP and reuse cached binaries', async (t) => {
